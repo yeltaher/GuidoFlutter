@@ -544,10 +544,10 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                               _buildDeckCard(
                                 context: context,
                                 ref: ref,
-                                title: "Morning Flow",
+                                title: "Meditazione del Mattino",
                                 desc: "Risveglia i sensi dolcemente",
                                 time: "15 min",
-                                tag: "NATURA",
+                                tag: "MATTINO",
                                 isBreathing: false,
                                 voice:
                                     'assets/audio/real/Meditazioni/Acqua/Meditazione del Mattino_Procedimento.m4a',
@@ -586,10 +586,10 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                               _buildDeckCard(
                                 context: context,
                                 ref: ref,
-                                title: "Starlight Sleep",
+                                title: "Meditazione della Sera",
                                 desc: "Rilassa la mente per la notte",
                                 time: "25 min",
-                                tag: "SONNO",
+                                tag: "SERA",
                                 isBreathing: false,
                                 voice:
                                     'assets/audio/real/Meditazioni/Acqua/Meditazione-della-Sera.m4a',
@@ -1512,6 +1512,32 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                             ),
                           ),
                         ),
+                        if (isBreathing) ...[
+                          const SizedBox(width: 5),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: elementColor.withValues(alpha: isDark ? 0.20 : 0.25),
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                color: elementColor.withValues(alpha: 0.45),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Text(
+                              "VR",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 8.0,
+                                fontWeight: FontWeight.w900,
+                                color: elementColor,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                        ],
                         const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(

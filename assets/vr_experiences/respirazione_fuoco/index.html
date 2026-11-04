@@ -7,16 +7,16 @@
   
   <style>
     :root {
-      --fire-ember: #ff3c00;
-      --fire-flame: #ff7700;
-      --fire-gold: #ffc400;
-      --fire-core: #fff4d0;
+      --fire-ember: #059669;
+      --fire-flame: #10b981;
+      --fire-gold: #6ee7b7;
+      --fire-core: #d1fae5;
       --night-bg: #050914;
       --night-deep: #02040a;
-      --panel-bg: rgba(14, 10, 12, 0.72);
-      --panel-border: rgba(255, 130, 45, 0.32);
-      --text-light: #fff8f0;
-      --text-muted: rgba(255, 240, 230, 0.68);
+      --panel-bg: rgba(6, 28, 20, 0.72);
+      --panel-border: rgba(16, 185, 129, 0.32);
+      --text-light: #f0fdf4;
+      --text-muted: rgba(209, 250, 229, 0.68);
     }
 
     * {
@@ -532,15 +532,26 @@
   <!-- MAIN SCRIPT -->
   <script>
 
-    /* Audio Elements & Voice Selection (0 = Luigi / Maschile, 1 = Michela / Femminile) */
+    /* Audio Elements & Voice Selection (0 = Luigi / Maschile, 1 = Michela / Femminile, Italiano / English) */
     const urlParams = new URLSearchParams(window.location.search);
     const voiceParam = urlParams.get('voice') || 'f';
+    const langParam = urlParams.get('lang') || 'it';
 
     const audioVoice = document.getElementById('audio-voice');
     const audioMusic = document.getElementById('audio-music');
 
     if (audioVoice) {
-      audioVoice.src = (voiceParam === 'm') ? 'audio/voice_m.mp3' : 'audio/voice_f.mp3';
+      const isEnglish = (langParam === 'en' || (voiceParam && voiceParam.startsWith('en_')));
+      const isMale = (voiceParam === 'm' || voiceParam === 'en_m');
+      if (isEnglish) {
+        audioVoice.src = isMale ? 'audio/voice_en_m.mp3' : 'audio/voice_en_f.mp3';
+      } else {
+        audioVoice.src = isMale ? 'audio/voice_m.mp3' : 'audio/voice_f.mp3';
+      }
+      audioVoice.onerror = () => {
+        console.warn('Audio fallback triggered');
+        audioVoice.src = isMale ? 'audio/voice_m.mp3' : 'audio/voice_f.mp3';
+      };
       audioVoice.load();
       audioVoice.volume = 1.0;
     }
@@ -1367,44 +1378,56 @@
     }
 
     function onExperienceEnded() {
-      if (audioVoice) audioVoice.pause();
-      if (audioMusic) audioMusic.pause();
       if (state.isCompleted) return;
+      if (audioVoice) audioVoice.pause();
       if (typeof outroSafetyTimer !== 'undefined' && outroSafetyTimer) {
         clearTimeout(outroSafetyTimer);
         outroSafetyTimer = null;
       }
-      state.isCompleted = true;
       state.isRunning = false;
       state.sparkHaloIntensity = 0.0;
 
+      // Morbido fade-out di 12 secondi della musica a 432 Hz e dei suoni ambientali
+      const FADE_OUT_DURATION_SEC = 12.0;
       try {
-        rampAudioLevels(0.0, 0.0, 1.5);
-      } catch(e) {
-        console.warn('Audio fade err:', e);
+        rampAudioLevels(0.0001, 0.0001, FADE_OUT_DURATION_SEC);
+      } catch(e) {}
+
+      if (audioMusic) {
+        const startVol = audioMusic.volume;
+        const fadeSteps = 24;
+        const stepInterval = (FADE_OUT_DURATION_SEC * 1000) / fadeSteps;
+        let step = 0;
+        const musicFadeTimer = setInterval(() => {
+          step++;
+          audioMusic.volume = Math.max(0, startVol * (1.0 - step / fadeSteps));
+          if (step >= fadeSteps) {
+            clearInterval(musicFadeTimer);
+            audioMusic.pause();
+          }
+        }, stepInterval);
       }
 
-      try {
-        if (typeof textSpriteMesh !== 'undefined' && textSpriteMesh && textSpriteMesh.material) {
-          textSpriteMesh.material.opacity = 0;
+      setTimeout(() => {
+        state.isCompleted = true;
+        try {
+          if (typeof textSpriteMesh !== 'undefined' && textSpriteMesh && textSpriteMesh.material) {
+            textSpriteMesh.material.opacity = 0;
+          }
+        } catch(e) {}
+        try { updateUIElements(); } catch(e) {}
+        try {
+          notifyFlutter('onSessionComplete', { cyclesCompleted: PACING_CONFIG.TOTAL_CYCLES });
+        } catch(e) {
+          console.warn('Flutter notify error:', e);
         }
-      } catch(e) {}
 
-      try {
-        updateUIElements();
-      } catch(e) {}
-
-      try {
-        notifyFlutter('onSessionComplete', { cyclesCompleted: PACING_CONFIG.TOTAL_CYCLES });
-      } catch(e) {
-        console.warn('Flutter notify error:', e);
-      }
-
-      if (state.isVRMode) {
-        showVRCompletionPopup();
-      } else {
-        show2DCompletionPopup();
-      }
+        if (state.isVRMode) {
+          showVRCompletionPopup();
+        } else {
+          show2DCompletionPopup();
+        }
+      }, FADE_OUT_DURATION_SEC * 1000);
     }
 
     // 1. 360° Starry Night Sky Dome with Twinkling Stars & Nebula Ribbon
@@ -1648,7 +1671,7 @@
             float specFactor = pow(NdotH, specPower) * (1.0 - roughness) * 0.38;
 
             // Warm Campfire Light Spectrum (Golden-Amber core fading to warm crimson)
-            vec3 fireLightCol = mix(vec3(1.0, 0.45, 0.10), vec3(1.0, 0.78, 0.38), smoothstep(3.8, 0.6, distLight));
+            vec3 fireLightCol = mix(vec3(0.06, 0.70, 0.38), vec3(0.40, 0.96, 0.70), smoothstep(3.8, 0.6, distLight));
             vec3 directFireLight = (albedo * NdotL + specFactor * vec3(1.0, 0.88, 0.65)) * fireLightCol * fireIntensity * attenuation * 3.8;
 
             // 4. Ambient Midnight Moonlight & Hemispheric Night Fill
@@ -1929,9 +1952,9 @@
         uniforms: {
           time: { value: 0.0 },
           pulse: { value: 1.0 },
-          colorHot: { value: new THREE.Color(0xffca33) },
-          colorDeep: { value: new THREE.Color(0xbb1600) },
-          colorAsh: { value: new THREE.Color(0x140a06) }
+          colorHot: { value: new THREE.Color(0x6ee7b7) },
+          colorDeep: { value: new THREE.Color(0x065f46) },
+          colorAsh: { value: new THREE.Color(0x021a12) }
         },
         vertexShader: `
           varying vec2 vUv;
@@ -2008,11 +2031,11 @@
         uniforms: {
           time: { value: 0.0 },
           scaleFactor: { value: 1.0 },
-          blueBaseColor: { value: new THREE.Color(0x184898) }, // Translucent cobalt/cyan base
-          warmGoldColor: { value: new THREE.Color(0xffb81c) }, // Rich radiant golden heart (no white blowout)
-          fireOrangeColor: { value: new THREE.Color(0xff4d00) },// Fiery rich orange body
-          rubyTipColor: { value: new THREE.Color(0xb30d00) },  // Deep ruby red tongues
-          smokeColor: { value: new THREE.Color(0x140704) },    // Dissipating warm dark soot
+          blueBaseColor: { value: new THREE.Color(0x064e3b) }, // Deep emerald/cyan alchemical base
+          warmGoldColor: { value: new THREE.Color(0x6ee7b7) }, // Radiant mint/emerald core
+          fireOrangeColor: { value: new THREE.Color(0x10b981) },// Vivid emerald alchemical flame
+          rubyTipColor: { value: new THREE.Color(0x047857) },  // Deep malachite emerald tips
+          smokeColor: { value: new THREE.Color(0x021a12) },    // Dissipating ethereal dark soot
           layerOffset: { value: 0.0 },
           layerAlphaMult: { value: 0.42 },
           turbulenceSpeed: { value: 1.0 }
@@ -2248,7 +2271,7 @@
       const haloMat = new THREE.ShaderMaterial({
         uniforms: {
           time: { value: 0.0 },
-          haloColor: { value: new THREE.Color(0xff6800) },
+          haloColor: { value: new THREE.Color(0x10b981) },
           pulse: { value: 1.0 }
         },
         vertexShader: `
@@ -2357,25 +2380,25 @@
       const i3 = i * 3;
       if (lifeRatio < 0.25) {
         const subT = lifeRatio / 0.25;
-        emberColors[i3 + 0] = 1.0;
-        emberColors[i3 + 1] = 0.92 - subT * 0.15;
-        emberColors[i3 + 2] = 0.45 - subT * 0.35;
+        emberColors[i3 + 0] = 0.40 - subT * 0.20;
+        emberColors[i3 + 1] = 1.0;
+        emberColors[i3 + 2] = 0.75 - subT * 0.25;
       } else if (lifeRatio < 0.65) {
         const subT = (lifeRatio - 0.25) / 0.40;
-        emberColors[i3 + 0] = 1.0;
-        emberColors[i3 + 1] = 0.77 - subT * 0.45;
-        emberColors[i3 + 2] = 0.10 - subT * 0.08;
+        emberColors[i3 + 0] = 0.20 - subT * 0.15;
+        emberColors[i3 + 1] = 1.0 - subT * 0.15;
+        emberColors[i3 + 2] = 0.50 - subT * 0.20;
       } else if (lifeRatio < 0.90) {
         const subT = (lifeRatio - 0.65) / 0.25;
-        emberColors[i3 + 0] = 1.0 - subT * 0.25;
-        emberColors[i3 + 1] = 0.32 - subT * 0.22;
-        emberColors[i3 + 2] = 0.02;
+        emberColors[i3 + 0] = 0.05 - subT * 0.03;
+        emberColors[i3 + 1] = 0.85 - subT * 0.35;
+        emberColors[i3 + 2] = 0.30 - subT * 0.15;
       } else {
         const subT = (lifeRatio - 0.90) / 0.10;
         const fade = 1.0 - subT;
-        emberColors[i3 + 0] = 0.75 * fade;
-        emberColors[i3 + 1] = 0.10 * fade;
-        emberColors[i3 + 2] = 0.01 * fade;
+        emberColors[i3 + 0] = 0.02 * fade;
+        emberColors[i3 + 1] = 0.50 * fade;
+        emberColors[i3 + 2] = 0.15 * fade;
       }
     }
 
@@ -2537,12 +2560,12 @@
     // 6. Photorealistic Multi-Point Campfire Lighting
     function setupCampfireLighting() {
       // Dynamic primary point light inside fire core
-      firePointLight = new THREE.PointLight(0xff7722, 2.2, 18.0, 1.8);
+      firePointLight = new THREE.PointLight(0x10b981, 2.4, 20.0, 1.8);
       firePointLight.position.set(0, 1.1, 0);
       campfireGroup.add(firePointLight);
 
       // Secondary wide spot light illuminating ground around campfire
-      fireSpotLight = new THREE.SpotLight(0xff9933, 1.4, 22.0, Math.PI / 2.8, 0.65, 1.4);
+      fireSpotLight = new THREE.SpotLight(0x059669, 1.6, 24.0, Math.PI / 2.8, 0.65, 1.4);
       fireSpotLight.position.set(0, 3.2, 0);
       fireSpotLight.target = campfireGroup;
       campfireGroup.add(fireSpotLight);
@@ -2770,6 +2793,7 @@
       }
     }
 
+    let hasAutoCenteredVR = false;
     function handleOrientation(e) {
       if (!state.isVRMode) return;
       if (e && e.alpha !== null && e.alpha !== undefined) {
@@ -2777,6 +2801,10 @@
         gyroAlpha = e.alpha;
         gyroBeta = e.beta;
         gyroGamma = e.gamma;
+        if (!hasAutoCenteredVR && (Math.abs(e.alpha) > 0.01 || Math.abs(e.beta) > 0.01)) {
+          initialYawOffset = e.alpha;
+          hasAutoCenteredVR = true;
+        }
       }
     }
 
@@ -2856,7 +2884,7 @@
       if (audioVoice) { audioVoice.play().catch(function(e) { console.warn('audioVoice play:', e); }); }
       if (audioMusic) { audioMusic.play().catch(function(e) { console.warn('audioMusic play:', e); }); }
       state.currentCycle = 1;
-      rampAudioLevels(0.04, 0.03, 2.0);
+      rampAudioLevels(0.04, 0.28, 2.0);
       transitionToStep(STEPS.APPROACH, performance.now());
       notifyFlutter('onSessionStart', { experience: 'respirazione_fuoco', cycle: 1 });
     }
@@ -2881,7 +2909,7 @@
       state.isRunning = true;
       if (audioVoice) { audioVoice.play().catch(function(e) { console.warn('audioVoice play:', e); }); }
       if (audioMusic) { audioMusic.play().catch(function(e) { console.warn('audioMusic play:', e); }); }
-      rampAudioLevels(0.04, 0.03, 1.0);
+      rampAudioLevels(0.04, 0.28, 1.0);
       updateUIElements();
       notifyFlutter('onSessionResume', { step: state.currentStep, cycle: state.currentCycle });
     }
@@ -3169,6 +3197,7 @@
     }
 
     function setVR(enable) {
+      if (enable) { hasAutoCenteredVR = false; }
       state.isVRMode = enable;
       if (vrReticleGroup) {
         vrReticleGroup.visible = enable;

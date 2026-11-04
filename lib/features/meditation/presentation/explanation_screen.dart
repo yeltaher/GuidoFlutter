@@ -9,6 +9,8 @@ import '../../vr_experiences/vr_experiences_feature.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'session_launch_helper.dart';
 
+import 'experience_content_helper.dart';
+
 class ExplanationScreen extends ConsumerStatefulWidget {
   final String title;
   final String voicePath;
@@ -46,31 +48,6 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
       WakelockPlus.disable();
     } catch (_) {}
     super.dispose();
-  }
-
-  String _getExplanation(bool isIt) {
-    final t = widget.title.toLowerCase();
-    if (t.contains('acqua') || t.contains('water')) {
-      return isIt
-          ? "In questa esperienza esplorerai il potere rilassante dell'acqua. \n\nSeguirai un flusso continuo che spazza via le tensioni per rigenerare lo spirito. Lascia che ogni espirazione ti liberi dallo stress, mentre ogni inspirazione infonda nuova calma."
-          : "In this experience, you will explore the relaxing power of water. \n\nYou will follow a continuous flow that washes away tension to regenerate your spirit. Let every exhale release stress, while every inhale brings new calm.";
-    } else if (t.contains('fuoco') || t.contains('fire')) {
-      return isIt
-          ? "Il fuoco rappresenta l'energia, la forza vitale e la trasformazione profonda. \n\nLascia che la fiamma interiore riscaldi il tuo corpo e sciolga le ansie. Ritrova la tua vitalità sopita."
-          : "Fire represents energy, vital force, and deep transformation. \n\nLet the inner flame warm your body and melt away anxiety. Rediscover your dormant vitality.";
-    } else if (t.contains('aria') || t.contains('air')) {
-      return isIt
-          ? "Leggero e invisibile, l'elemento aria ti insegnerà a respirare profondamente. \n\nConcediti uno spazio di leggerezza, elevandoti al di sopra dei pensieri quotidiani verso una pura consapevolezza."
-          : "Light and invisible, the air element will teach you to breathe deeply. \n\nAllow yourself a space of lightness, rising above daily thoughts towards pure awareness.";
-    } else if (t.contains('terra') || t.contains('earth')) {
-      return isIt
-          ? "Radicati profondamente nella stabilità millenaria della terra. \n\nTrova equilibrio, centratura e una calma incrollabile. Una meditazione profonda per ritrovare il proprio baricentro."
-          : "Root yourself deeply in the ancient stability of the earth. \n\nFind balance, centering, and unshakeable calm. A deep meditation to regain your core balance.";
-    } else {
-      return isIt
-          ? "Preparati a vivere un'esperienza unica di rilassamento profondo. \n\nSegui la guida, respira lentamente e lasciati andare completamente al momento presente. Trova il tuo equilibrio interiore."
-          : "Get ready to experience deep relaxation. \n\nFollow the guide, breathe slowly, and completely let go to the present moment. Find your inner balance.";
-    }
   }
 
   void _launchExperience({required bool isVr}) {
@@ -128,6 +105,14 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
 
     final accentColor = AppColors.getActiveAccentColor(isDark);
     final textColor = AppColors.getTextColor(isDark);
+    final subTextColor = AppColors.getSubTextColor(isDark);
+
+    final content = ExperienceContentHelper.getContent(
+      title: widget.title,
+      sceneName: widget.sceneName,
+      isBreathingOverride: widget.breathingAudioPath != null ? true : null,
+      isItalian: isIt,
+    );
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBg : AppColors.lightBg,
@@ -138,51 +123,173 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                widget.title.toUpperCase(),
-                textAlign: TextAlign.center,
-                style: GoogleFonts.playfairDisplay(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: accentColor,
-                  letterSpacing: 2.0,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    child: Text(
-                      _getExplanation(isIt),
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 16.5,
-                        height: 1.6,
-                        fontWeight: FontWeight.w400,
-                        color: textColor.withValues(alpha: 0.9),
-                      ),
+              // Badge differenziato: VR solo per respirazione, Meditazione senza VR
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: content.isBreathing
+                        ? accentColor.withValues(alpha: isDark ? 0.16 : 0.22)
+                        : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06)),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: content.isBreathing
+                          ? accentColor.withValues(alpha: 0.45)
+                          : (isDark ? Colors.white.withValues(alpha: 0.15) : Colors.black.withValues(alpha: 0.12)),
+                      width: 1.0,
                     ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        content.isBreathing ? Icons.view_in_ar_rounded : Icons.self_improvement_rounded,
+                        size: 15,
+                        color: content.isBreathing ? accentColor : textColor.withValues(alpha: 0.8),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        content.isBreathing
+                            ? (isIt ? "RESPIRAZIONE VR" : "VR BREATHING")
+                            : (isIt ? "MEDITAZIONE" : "MEDITATION"),
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.0,
+                          color: content.isBreathing ? accentColor : textColor.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
+              const SizedBox(height: 12),
+
+              // Titolo
+              Text(
+                content.title.toUpperCase(),
+                textAlign: TextAlign.center,
+                style: GoogleFonts.playfairDisplay(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: accentColor,
+                  letterSpacing: 1.4,
+                ),
+              ),
+              const SizedBox(height: 4),
+
+              // Sottotitolo tecnica
+              Text(
+                content.technique,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                  color: subTextColor,
+                ),
+              ),
               const SizedBox(height: 16),
-              // Selettore Voce Guida Japandi (Michela / Luigi)
+
+              // Contenuto scrollabile con spiegazione e procedimento
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Descrizione introduttiva
+                      Container(
+                        padding: const EdgeInsets.all(18.0),
+                        decoration: AppColors.japandiCardDecoration(
+                          isDark,
+                          borderRadius: 20.0,
+                          opacity: 0.55,
+                        ),
+                        child: Text(
+                          content.description,
+                          textAlign: TextAlign.left,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14.5,
+                            height: 1.6,
+                            fontWeight: FontWeight.w400,
+                            color: textColor.withValues(alpha: 0.92),
+                          ),
+                        ),
+                      ),
+
+                      // Procedimento (solo per le respirazioni)
+                      if (content.procedure != null) ...[
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(18.0),
+                          decoration: BoxDecoration(
+                            color: accentColor.withValues(alpha: isDark ? 0.08 : 0.10),
+                            borderRadius: BorderRadius.circular(20.0),
+                            border: Border.all(
+                              color: accentColor.withValues(alpha: 0.35),
+                              width: 1.0,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.format_list_bulleted_rounded,
+                                    size: 18,
+                                    color: accentColor,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    isIt ? "PROCEDIMENTO" : "INSTRUCTIONS",
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 12.0,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.1,
+                                      color: accentColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                content.procedure!,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13.5,
+                                  height: 1.55,
+                                  fontWeight: FontWeight.w500,
+                                  color: textColor.withValues(alpha: 0.95),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // Selettore Voce Guida (Michela / Luigi)
               Column(
                 children: [
                   Text(
                     isIt ? 'VOCE GUIDA' : 'GUIDE VOICE',
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
+                      letterSpacing: 1.2,
                       color: textColor.withValues(alpha: 0.6),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
@@ -223,41 +330,46 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 14),
                 ],
               ),
-              // Quick Launch: Avvio Immersivo Diretto & Avvio Visore VR
+
+              // Quick Launch: Avvio Immersivo Diretto & Avvio Visore
               ElevatedButton.icon(
                 onPressed: () => _launchExperience(isVr: false),
-                icon: const Icon(Icons.stay_current_landscape_rounded, size: 22),
+                icon: const Icon(Icons.stay_current_landscape_rounded, size: 20),
                 label: Text(
                   isIt ? 'AVVIA ESPERIENZA IMMERSIVA' : 'LAUNCH IMMERSIVE EXPERIENCE',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.bold,
-                    letterSpacing: 1.1,
+                    letterSpacing: 1.0,
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: accentColor,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(30),
                   ),
-                  elevation: 4,
+                  elevation: 3,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: () => _launchExperience(isVr: true),
-                icon: Icon(Icons.view_in_ar_rounded, size: 22, color: accentColor),
+                icon: Icon(
+                  Icons.view_in_ar_rounded,
+                  size: 20,
+                  color: accentColor,
+                ),
                 label: Text(
                   isIt ? 'AVVIA IN VISORE VR' : 'LAUNCH IN VR HEADSET',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 1.1,
+                    letterSpacing: 1.0,
                     color: textColor,
                   ),
                 ),
@@ -266,27 +378,26 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
                     color: accentColor.withValues(alpha: 0.6),
                     width: 1.5,
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(30),
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Center(
                 child: TextButton(
                   onPressed: _onProceed,
                   child: Text(
                     isIt ? 'Opzioni avanzate' : 'Advanced options',
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11.5,
+                      fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: textColor.withValues(alpha: 0.45),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
             ],
           ),
         ),

@@ -159,6 +159,7 @@ class LocalVrServerService {
     bool isVrMode = false,
     bool autoStart = true,
     int? voiceSex,
+    int? language,
     bool cacheBust = false,
   }) {
     final queryParams = <String>[];
@@ -168,8 +169,16 @@ class LocalVrServerService {
       queryParams.add('vr=0');
     }
     if (autoStart) queryParams.add('autostart=true');
+    if (language != null) {
+      queryParams.add('lang=${language == 1 ? 'en' : 'it'}');
+    }
     if (voiceSex != null) {
-      queryParams.add('voice=${voiceSex == 0 ? 'm' : 'f'}');
+      final gender = (voiceSex == 0) ? 'm' : 'f';
+      if (language == 1) {
+        queryParams.add('voice=en_$gender');
+      } else {
+        queryParams.add('voice=$gender');
+      }
     }
     if (cacheBust) queryParams.add('v=${DateTime.now().millisecondsSinceEpoch}');
 

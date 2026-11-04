@@ -896,11 +896,26 @@
     const audioVoice = document.getElementById('audio-voice');
     const audioMusic = document.getElementById('audio-music');
 
-    /* Audio Elements & Voice Selection (0 = Luigi / Maschile, 1 = Michela / Femminile) */
+    /* Audio Elements & Voice Selection (0 = Luigi / Maschile, 1 = Michela / Femminile, EN support) */
     const urlParams = new URLSearchParams(window.location.search);
-    const voiceParam = urlParams.get('voice');
+    const voiceParam = (urlParams.get('voice') || '').toLowerCase();
+    const langParam = (urlParams.get('lang') || '').toLowerCase();
     if (audioVoice) {
-      audioVoice.src = (voiceParam === 'm') ? 'audio/voice_m.mp3' : 'audio/voice_it.mp3';
+      const isEnglish = (langParam === 'en' || voiceParam.startsWith('en'));
+      let voiceSrc = 'audio/voice_it.mp3';
+      if (isEnglish) {
+        voiceSrc = (voiceParam === 'en_m' || voiceParam === 'm') ? 'audio/voice_en_m.mp3' : 'audio/voice_en_f.mp3';
+      } else {
+        voiceSrc = (voiceParam === 'm') ? 'audio/voice_m.mp3' : 'audio/voice_it.mp3';
+      }
+      audioVoice.src = voiceSrc;
+      audioVoice.onerror = () => {
+        if (audioVoice.src.indexOf('voice_it.mp3') === -1) {
+          console.warn('Voice track fallback to voice_it.mp3');
+          audioVoice.src = 'audio/voice_it.mp3';
+          audioVoice.load();
+        }
+      };
       audioVoice.load();
       audioVoice.volume = 1.0;
     }
@@ -2714,7 +2729,7 @@
       });
       billboardMesh = new THREE.Mesh(billboardGeo, billboardMat);
       billboardMesh.renderOrder = 9999;
-      billboardMesh.position.set(0.0, -0.16, -2.8);
+      billboardMesh.position.set(0.0, -0.68, -2.8);
       billboardMesh.rotation.x = 0.04;
       billboardMesh.visible = false;
       camera.add(billboardMesh);
@@ -2992,6 +3007,56 @@
     function hideVRCompletionPopup() {
       if (vrCompletionPopupGroup) vrCompletionPopupGroup.visible = false;
       if (vrReticleGroup) vrReticleGroup.visible = state.isVRMode;
+    }
+
+    let hasEndedFade = false;
+    let fadeInterval = null;
+    function onExperienceEnded() {
+      if (hasEndedFade) return;
+      hasEndedFade = true;
+      state.isCompleted = true;
+
+      try {
+        if (audioVoice && !audioVoice.paused) audioVoice.pause();
+      } catch(e) {}
+
+      try {
+        if (typeof billboardMesh !== 'undefined' && billboardMesh) {
+          billboardMesh.visible = false;
+        }
+      } catch(e) {}
+
+      // Smooth 12s fade-out of 432 Hz background music before ending session
+      const fadeDuration = 12000;
+      const startTime = performance.now();
+      const initialVol = audioMusic ? audioMusic.volume : 0.10;
+
+      if (fadeInterval) clearInterval(fadeInterval);
+      fadeInterval = setInterval(() => {
+        const elapsed = performance.now() - startTime;
+        const progress = Math.min(1.0, elapsed / fadeDuration);
+        const factor = 1.0 - progress;
+        if (audioMusic) audioMusic.volume = initialVol * factor;
+
+        if (progress >= 1.0) {
+          clearInterval(fadeInterval);
+          fadeInterval = null;
+          state.isPlaying = false;
+          if (audioMusic) audioMusic.pause();
+
+          try {
+            notifyFlutter('onSessionComplete', { duration: TOTAL_DURATION_SEC });
+          } catch(e) {
+            console.warn('notifyFlutter error:', e);
+          }
+
+          if (state.isVRMode) {
+            showVRCompletionPopup();
+          } else {
+            show2DCompletionPopup();
+          }
+        }
+      }, 100);
     }
 
     function show2DCompletionPopup() {
@@ -3321,14 +3386,7 @@
 
       // Check Session Completion
       if (timeSec >= TOTAL_DURATION_SEC && !state.isCompleted) {
-        state.isCompleted = true;
-        pauseExperience();
-        notifyFlutter('onSessionComplete', { duration: TOTAL_DURATION_SEC });
-        if (state.isVRMode) {
-          showVRCompletionPopup();
-        } else {
-          show2DCompletionPopup();
-        }
+        onExperienceEnded();
       }
 
       // Update Desktop Scrubber UI
@@ -3579,6 +3637,7 @@
     /* ======================================================================
        CAMERA ROTATION & HEAD TRACKING (Identical to Mattino/Sera Kinematics)
        ====================================================================== */
+    let hasAutoCenteredVR = false;
     function enableDeviceOrientation() {
       window.addEventListener('deviceorientation', (e) => {
         if (!state.isVRMode) return;
@@ -3587,6 +3646,10 @@
           orientationAlpha = e.alpha;
           orientationBeta = e.beta;
           orientationGamma = e.gamma;
+          if (!hasAutoCenteredVR && orientationAlpha !== 0) {
+            vrAlphaOffset = -orientationAlpha;
+            hasAutoCenteredVR = true;
+          }
         }
       }, true);
     }
@@ -3611,6 +3674,10 @@
       pitch += (targetPitch - pitch) * rotDamp;
 
       if (deviceOrientationEnabled && state.isVRMode) {
+        if (!hasAutoCenteredVR && orientationAlpha !== 0) {
+          vrAlphaOffset = -orientationAlpha;
+          hasAutoCenteredVR = true;
+        }
         const alphaRad = THREE.MathUtils.degToRad(orientationAlpha + vrAlphaOffset) + yaw;
         const betaRad = THREE.MathUtils.degToRad(orientationBeta);
         const gammaRad = THREE.MathUtils.degToRad(orientationGamma);
@@ -3646,6 +3713,7 @@
       yaw = 0;
       pitch = 0.08;
       vrAlphaOffset = -orientationAlpha;
+      hasAutoCenteredVR = true;
       updateCameraRotation();
     }
 
@@ -3973,14 +4041,7 @@
         if (state.currentTime >= TOTAL_DURATION_SEC) {
           state.currentTime = TOTAL_DURATION_SEC;
           if (!state.isCompleted) {
-            state.isCompleted = true;
-            pauseExperience();
-            notifyFlutter('onSessionComplete', { duration: TOTAL_DURATION_SEC });
-            if (state.isVRMode) {
-              showVRCompletionPopup();
-            } else {
-              show2DCompletionPopup();
-            }
+            onExperienceEnded();
           }
         }
       }

@@ -540,15 +540,26 @@
   <!-- MAIN THREE.JS SCRIPT -->
   <script>
 
-    /* Audio Elements & Voice Selection (0 = Luigi / Maschile, 1 = Michela / Femminile) */
+    /* Audio Elements & Voice Selection (0 = Luigi / Maschile, 1 = Michela / Femminile, Italiano / English) */
     const urlParams = new URLSearchParams(window.location.search);
     const voiceParam = urlParams.get('voice') || 'f';
+    const langParam = urlParams.get('lang') || 'it';
 
     const audioVoice = document.getElementById('audio-voice');
     const audioMusic = document.getElementById('audio-music');
 
     if (audioVoice) {
-      audioVoice.src = (voiceParam === 'm') ? 'audio/voice_m.mp3' : 'audio/voice_f.mp3';
+      const isEnglish = (langParam === 'en' || (voiceParam && voiceParam.startsWith('en_')));
+      const isMale = (voiceParam === 'm' || voiceParam === 'en_m');
+      if (isEnglish) {
+        audioVoice.src = isMale ? 'audio/voice_en_m.mp3' : 'audio/voice_en_f.mp3';
+      } else {
+        audioVoice.src = isMale ? 'audio/voice_m.mp3' : 'audio/voice_f.mp3';
+      }
+      audioVoice.onerror = () => {
+        console.warn('Audio fallback triggered');
+        audioVoice.src = isMale ? 'audio/voice_m.mp3' : 'audio/voice_f.mp3';
+      };
       audioVoice.load();
       audioVoice.volume = 1.0;
     }
@@ -1307,44 +1318,56 @@
     }
 
     function onExperienceEnded() {
-      if (audioVoice) audioVoice.pause();
-      if (audioMusic) audioMusic.pause();
       if (state.isCompleted) return;
+      if (audioVoice) audioVoice.pause();
       if (typeof outroSafetyTimer !== 'undefined' && outroSafetyTimer) {
         clearTimeout(outroSafetyTimer);
         outroSafetyTimer = null;
       }
-      state.isCompleted = true;
       state.isRunning = false;
       state.orbitalSparksIntensity = 0.0;
 
+      // Morbido fade-out di 12 secondi
+      const FADE_OUT_DURATION_SEC = 12.0;
       try {
-        rampAudioLevels(0.0, 0.0, 1.5);
-      } catch(e) {
-        console.warn('Audio fade err:', e);
+        rampAudioLevels(0.0001, 0.0001, FADE_OUT_DURATION_SEC);
+      } catch(e) {}
+
+      if (audioMusic) {
+        const startVol = audioMusic.volume;
+        const fadeSteps = 24;
+        const stepInterval = (FADE_OUT_DURATION_SEC * 1000) / fadeSteps;
+        let step = 0;
+        const musicFadeTimer = setInterval(() => {
+          step++;
+          audioMusic.volume = Math.max(0, startVol * (1.0 - step / fadeSteps));
+          if (step >= fadeSteps) {
+            clearInterval(musicFadeTimer);
+            audioMusic.pause();
+          }
+        }, stepInterval);
       }
 
-      try {
-        if (typeof textSpriteMesh !== 'undefined' && textSpriteMesh && textSpriteMesh.material) {
-          textSpriteMesh.material.opacity = 0;
+      setTimeout(() => {
+        state.isCompleted = true;
+        try {
+          if (typeof textSpriteMesh !== 'undefined' && textSpriteMesh && textSpriteMesh.material) {
+            textSpriteMesh.material.opacity = 0;
+          }
+        } catch(e) {}
+        try { updateUIElements(); } catch(e) {}
+        try {
+          notifyFlutter('onSessionComplete', { cyclesCompleted: PACING_CONFIG.TOTAL_CYCLES });
+        } catch(e) {
+          console.warn('Flutter notify error:', e);
         }
-      } catch(e) {}
 
-      try {
-        updateUIElements();
-      } catch(e) {}
-
-      try {
-        notifyFlutter('onSessionComplete', { cyclesCompleted: PACING_CONFIG.TOTAL_CYCLES });
-      } catch(e) {
-        console.warn('Flutter notify error:', e);
-      }
-
-      if (state.isVRMode) {
-        showVRCompletionPopup();
-      } else {
-        show2DCompletionPopup();
-      }
+        if (state.isVRMode) {
+          showVRCompletionPopup();
+        } else {
+          show2DCompletionPopup();
+        }
+      }, FADE_OUT_DURATION_SEC * 1000);
     }
 
     // 1. 360° Deep Space Starfield & Milky Way
@@ -2308,6 +2331,7 @@
       }
     }
 
+    let hasAutoCenteredVR = false;
     function handleOrientation(e) {
       if (!state.isVRMode) return;
       if (e && e.alpha !== null && e.alpha !== undefined) {
@@ -2315,6 +2339,10 @@
         gyroAlpha = e.alpha;
         gyroBeta = e.beta;
         gyroGamma = e.gamma;
+        if (!hasAutoCenteredVR && (Math.abs(e.alpha) > 0.01 || Math.abs(e.beta) > 0.01)) {
+          initialYawOffset = e.alpha;
+          hasAutoCenteredVR = true;
+        }
       }
     }
 
@@ -2396,7 +2424,7 @@
       if (audioVoice) { audioVoice.play().catch(function(e) { console.warn('audioVoice play:', e); }); }
       if (audioMusic) { audioMusic.play().catch(function(e) { console.warn('audioMusic play:', e); }); }
       state.currentCycle = 1;
-      rampAudioLevels(0.04, 0.02, 2.0);
+      rampAudioLevels(0.04, 0.28, 2.0);
       transitionToStep(STEPS.APPROACH, performance.now());
       notifyFlutter('onSessionStart', { experience: 'respirazione_terra', cycle: 1 });
     }
@@ -2421,7 +2449,7 @@
       state.isRunning = true;
       if (audioVoice) { audioVoice.play().catch(function(e) { console.warn('audioVoice play:', e); }); }
       if (audioMusic) { audioMusic.play().catch(function(e) { console.warn('audioMusic play:', e); }); }
-      rampAudioLevels(0.04, 0.02, 1.0);
+      rampAudioLevels(0.04, 0.28, 1.0);
       updateUIElements();
       notifyFlutter('onSessionResume', { step: state.currentStep, cycle: state.currentCycle });
     }
@@ -2712,6 +2740,7 @@
     }
 
     function setVR(enable) {
+      if (enable) { hasAutoCenteredVR = false; }
       state.isVRMode = enable;
       if (vrReticleGroup) {
         vrReticleGroup.visible = enable;

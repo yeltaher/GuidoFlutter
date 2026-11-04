@@ -184,7 +184,7 @@ class HomeTab extends ConsumerWidget {
                         launchZenSession(
                           context: context,
                           ref: ref,
-                          title: "Morning Flow",
+                          title: "Meditazione del Mattino",
                           voicePath:
                               'assets/audio/real/Meditazioni/Acqua/Meditazione del Mattino_Procedimento.m4a',
                           ambientPath:
@@ -211,8 +211,8 @@ class HomeTab extends ConsumerWidget {
                               width: 170,
                               child: ClipRRect(
                                 borderRadius: const BorderRadius.only(
-                                  topRight: Radius.circular(24.0),
-                                  bottomRight: Radius.circular(24.0),
+                                    topRight: Radius.circular(24.0),
+                                    bottomRight: Radius.circular(24.0),
                                 ),
                                 child: CustomPaint(
                                   painter: SageWavePainter(isDark: isDark),
@@ -233,7 +233,7 @@ class HomeTab extends ConsumerWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        "Morning Flow",
+                                        "Meditazione del Mattino",
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.plusJakartaSans(

@@ -531,11 +531,26 @@
     const audioMusicA = document.getElementById('audio-music-a');
     const audioMusicB = document.getElementById('audio-music-b');
 
-    /* Audio Elements & Voice Selection (0 = Luigi / Maschile, 1 = Michela / Femminile) */
+    /* Audio Elements & Voice Selection (0 = Luigi / Maschile, 1 = Michela / Femminile, EN support) */
     const urlParams = new URLSearchParams(window.location.search);
-    const voiceParam = urlParams.get('voice');
+    const voiceParam = (urlParams.get('voice') || '').toLowerCase();
+    const langParam = (urlParams.get('lang') || '').toLowerCase();
     if (audioVoice) {
-      audioVoice.src = (voiceParam === 'm') ? 'audio/voice_m.mp3' : 'audio/voice_it.mp3';
+      const isEnglish = (langParam === 'en' || voiceParam.startsWith('en'));
+      let voiceSrc = 'audio/voice_it.mp3';
+      if (isEnglish) {
+        voiceSrc = (voiceParam === 'en_m' || voiceParam === 'm') ? 'audio/voice_en_m.mp3' : 'audio/voice_en_f.mp3';
+      } else {
+        voiceSrc = (voiceParam === 'm') ? 'audio/voice_m.mp3' : 'audio/voice_it.mp3';
+      }
+      audioVoice.src = voiceSrc;
+      audioVoice.onerror = () => {
+        if (audioVoice.src.indexOf('voice_it.mp3') === -1) {
+          console.warn('Voice track fallback to voice_it.mp3');
+          audioVoice.src = 'audio/voice_it.mp3';
+          audioVoice.load();
+        }
+      };
       audioVoice.load();
       audioVoice.volume = 1.0;
     }
@@ -2398,8 +2413,8 @@
       });
       billboardMesh = new THREE.Mesh(billboardGeo, billboardMat);
       billboardMesh.renderOrder = 9999;
-      // Positioned safely higher up (Y = -0.16, Z = -2.8) so Cardboard lenses never cut text off at bottom
-      billboardMesh.position.set(0, -0.16, -2.8);
+      // Positioned comfortably lower (Y = -0.68, Z = -2.8) so text never obstructs central vision or Cardboard lenses
+      billboardMesh.position.set(0, -0.68, -2.8);
       billboardMesh.visible = false;
       camera.add(billboardMesh);
     }
@@ -2573,8 +2588,8 @@
         return bMesh;
       }
 
-      const btnRepeat = createVRButton('RICOMINCIA', 'rgba(255, 255, 255, 0.25)', -0.46, 'restart');
-      const btnExitVR = createVRButton('TORNA A GUIDO', 'rgba(16, 185, 129, 0.85)', 0.46, 'exit');
+      const btnRepeat = createVRButton('RIPETI', 'rgba(255, 255, 255, 0.25)', -0.46, 'restart');
+      const btnExitVR = createVRButton('ESCI', 'rgba(16, 185, 129, 0.85)', 0.46, 'exit');
       vrCompletionPopupGroup.add(btnRepeat);
       vrCompletionPopupGroup.add(btnExitVR);
     }
@@ -3124,36 +3139,58 @@
       return false;
     }
 
+    let hasEndedFade = false;
+    let fadeInterval = null;
     function onExperienceEnded() {
+      if (hasEndedFade) return;
+      hasEndedFade = true;
       state.isCompleted = true;
-      state.isPlaying = false;
-      audioVoice.pause();
-      audioMusicA.pause();
-      audioMusicB.pause();
 
-      const isInsideFlutter = isFlutterEnvironment();
-
-      // In VR mode: show 3D in-VR Cardboard dwell dialog
-      // In monoscopic mode: NEVER show 2D HTML popup on mobile app (Flutter displays its native Japandi dialog).
-      // Only show 2D HTML popup if standalone PC Windows preview!
-      if (state.isVRMode) {
-        showVRCompletionPopup();
-      } else if (!isInsideFlutter) {
-        show2DCompletionPopup();
+      if (audioVoice && !audioVoice.paused) {
+        try { audioVoice.pause(); } catch(e) {}
       }
 
-      // Layer 2: Flutter Native Bridge Notification & XP persistence
-      notifyFlutter('onSessionComplete', {
-        duration: TOTAL_DURATION_SEC,
-        xp: 150,
-        title: 'Meditazione Generale • Acqua'
-      });
-      notifyFlutter('completed', {
-        duration: TOTAL_DURATION_SEC
-      });
-      notifyFlutter('onEnded', {
-        duration: TOTAL_DURATION_SEC
-      });
+      // Smooth 12s fade-out of 432 Hz background music before ending session
+      const fadeDuration = 12000;
+      const startTime = performance.now();
+      const initialVolA = audioMusicA ? audioMusicA.volume : 0.10;
+      const initialVolB = audioMusicB ? audioMusicB.volume : 0.0;
+
+      if (fadeInterval) clearInterval(fadeInterval);
+      fadeInterval = setInterval(() => {
+        const elapsed = performance.now() - startTime;
+        const progress = Math.min(1.0, elapsed / fadeDuration);
+        const factor = 1.0 - progress;
+        if (audioMusicA) audioMusicA.volume = initialVolA * factor;
+        if (audioMusicB) audioMusicB.volume = initialVolB * factor;
+
+        if (progress >= 1.0) {
+          clearInterval(fadeInterval);
+          fadeInterval = null;
+          state.isPlaying = false;
+          if (audioMusicA) audioMusicA.pause();
+          if (audioMusicB) audioMusicB.pause();
+
+          const isInsideFlutter = isFlutterEnvironment();
+          if (state.isVRMode) {
+            showVRCompletionPopup();
+          } else if (!isInsideFlutter) {
+            show2DCompletionPopup();
+          }
+
+          notifyFlutter('onSessionComplete', {
+            duration: TOTAL_DURATION_SEC,
+            xp: 150,
+            title: 'Meditazione Generale • Acqua'
+          });
+          notifyFlutter('completed', {
+            duration: TOTAL_DURATION_SEC
+          });
+          notifyFlutter('onEnded', {
+            duration: TOTAL_DURATION_SEC
+          });
+        }
+      }, 100);
     }
 
     function show2DCompletionPopup() {
@@ -3273,6 +3310,7 @@
     let deviceOrientationEnabled = false;
     let orientationAlpha = 0, orientationBeta = 0, orientationGamma = 0;
     let vrAlphaOffset = 0;
+    let hasAutoCenteredVR = false;
     const _zee = new THREE.Vector3(0, 0, 1);
     const _euler = new THREE.Euler();
     const _q0 = new THREE.Quaternion();
@@ -3299,6 +3337,10 @@
           orientationAlpha = e.alpha;
           orientationBeta = e.beta;
           orientationGamma = e.gamma;
+          if (!hasAutoCenteredVR && orientationAlpha !== 0) {
+            vrAlphaOffset = -orientationAlpha;
+            hasAutoCenteredVR = true;
+          }
         }
       }, true);
     }
@@ -3322,6 +3364,7 @@
       yawAngle = 0;
       pitchAngle = 0;
       vrAlphaOffset = -orientationAlpha;
+      hasAutoCenteredVR = true;
       updateCameraRotation();
     }
 
@@ -3333,6 +3376,10 @@
       pitchAngle += (targetPitch - pitchAngle) * rotDamp;
 
       if (deviceOrientationEnabled && state.isVRMode) {
+        if (!hasAutoCenteredVR && orientationAlpha !== 0) {
+          vrAlphaOffset = -orientationAlpha;
+          hasAutoCenteredVR = true;
+        }
         const alphaRad = THREE.MathUtils.degToRad(orientationAlpha + vrAlphaOffset) + yawAngle;
         const betaRad = THREE.MathUtils.degToRad(orientationBeta);
         const gammaRad = THREE.MathUtils.degToRad(orientationGamma);

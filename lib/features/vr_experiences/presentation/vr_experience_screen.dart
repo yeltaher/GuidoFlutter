@@ -846,13 +846,14 @@ class VrExperienceScreenState extends ConsumerState<VrExperienceScreen> {
   @override
   Widget build(BuildContext context) {
     final serverService = ref.watch(localVrServerServiceProvider);
-    final effectiveVoiceSex =
-        widget.voiceSex ?? ref.watch(settingsProvider).voiceSex;
+    final settings = ref.watch(settingsProvider);
+    final effectiveVoiceSex = widget.voiceSex ?? settings.voiceSex;
     final targetUrl = serverService.getExperienceUrl(
       _experienceType,
       isVrMode: _isVrMode,
       autoStart: widget.autoStart,
       voiceSex: effectiveVoiceSex,
+      language: settings.language,
       cacheBust: true,
     );
 
