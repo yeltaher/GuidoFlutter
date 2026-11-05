@@ -105,8 +105,6 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
     final isIt = settings.language == 0;
 
     final accentColor = AppColors.getActiveAccentColor(isDark);
-    final textColor = AppColors.getTextColor(isDark);
-    final subTextColor = AppColors.getSubTextColor(isDark);
 
     final content = ExperienceContentHelper.getContent(
       title: widget.title,
@@ -117,10 +115,11 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBg : AppColors.lightBg,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: IconThemeData(color: textColor),
+        iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           IconButton(
             tooltip: isIt
@@ -136,352 +135,427 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Badge differenziato: VR solo per respirazione, Meditazione senza VR
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: content.isBreathing
-                        ? accentColor.withValues(alpha: isDark ? 0.16 : 0.22)
-                        : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06)),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: content.isBreathing
-                          ? accentColor.withValues(alpha: 0.45)
-                          : (isDark ? Colors.white.withValues(alpha: 0.15) : Colors.black.withValues(alpha: 0.12)),
-                      width: 1.0,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        content.isBreathing ? Icons.view_in_ar_rounded : Icons.self_improvement_rounded,
-                        size: 15,
-                        color: content.isBreathing ? accentColor : textColor.withValues(alpha: 0.8),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        content.isBreathing
-                            ? (isIt ? "RESPIRAZIONE VR" : "VR BREATHING")
-                            : (isIt ? "MEDITAZIONE" : "MEDITATION"),
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.0,
-                          color: content.isBreathing ? accentColor : textColor.withValues(alpha: 0.85),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // 1. Immagine di sfondo specifica dell'esperienza dai DOCX
+          Image.asset(
+            content.imageAssetPath,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => Container(
+              color: const Color(0xFF0F1115),
+            ),
+          ),
+
+          // 2. Overlay oscurato Japandi per garantire contrasto e leggibilità
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  const Color(0xFF0A0A0C).withValues(alpha: 0.72),
+                  const Color(0xFF0A0A0C).withValues(alpha: 0.85),
+                  const Color(0xFF0A0A0C).withValues(alpha: 0.94),
+                ],
+                stops: const [0.0, 0.45, 1.0],
+              ),
+            ),
+          ),
+
+          // 3. Contenuto in SafeArea
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Badge differenziato: VR solo per respirazione, Meditazione senza VR
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: content.isBreathing
+                            ? accentColor.withValues(alpha: 0.22)
+                            : Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: content.isBreathing
+                              ? accentColor.withValues(alpha: 0.55)
+                              : Colors.white.withValues(alpha: 0.25),
+                          width: 1.0,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Titolo
-              Text(
-                content.title.toUpperCase(),
-                textAlign: TextAlign.center,
-                style: GoogleFonts.playfairDisplay(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: accentColor,
-                  letterSpacing: 1.4,
-                ),
-              ),
-              const SizedBox(height: 4),
-
-              // Sottotitolo tecnica
-              Text(
-                content.technique,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
-                  color: subTextColor,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Contenuto scrollabile con spiegazione e procedimento
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Descrizione introduttiva
-                      Container(
-                        padding: const EdgeInsets.all(18.0),
-                        decoration: AppColors.japandiCardDecoration(
-                          isDark,
-                          borderRadius: 20.0,
-                          opacity: 0.55,
-                        ),
-                        child: Text(
-                          content.description,
-                          textAlign: TextAlign.left,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 14.5,
-                            height: 1.6,
-                            fontWeight: FontWeight.w400,
-                            color: textColor.withValues(alpha: 0.92),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            content.isBreathing ? Icons.view_in_ar_rounded : Icons.self_improvement_rounded,
+                            size: 15,
+                            color: content.isBreathing ? accentColor : Colors.white.withValues(alpha: 0.90),
                           ),
-                        ),
-                      ),
-
-                      // Procedimento (solo per le respirazioni)
-                      if (content.procedure != null) ...[
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(18.0),
-                          decoration: BoxDecoration(
-                            color: accentColor.withValues(alpha: isDark ? 0.08 : 0.10),
-                            borderRadius: BorderRadius.circular(20.0),
-                            border: Border.all(
-                              color: accentColor.withValues(alpha: 0.35),
-                              width: 1.0,
+                          const SizedBox(width: 6),
+                          Text(
+                            content.isBreathing
+                                ? (isIt ? "RESPIRAZIONE VR" : "VR BREATHING")
+                                : (isIt ? "MEDITAZIONE" : "MEDITATION"),
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.0,
+                              color: content.isBreathing ? accentColor : Colors.white.withValues(alpha: 0.92),
                             ),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.format_list_bulleted_rounded,
-                                    size: 18,
-                                    color: accentColor,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    isIt ? "PROCEDIMENTO" : "INSTRUCTIONS",
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 12.0,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1.1,
-                                      color: accentColor,
-                                    ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Titolo
+                  Text(
+                    content.title.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: accentColor,
+                      letterSpacing: 1.4,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black.withValues(alpha: 0.6),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+
+                  // Sottotitolo tecnica
+                  Text(
+                    content.technique,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.1,
+                      color: Colors.white.withValues(alpha: 0.75),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Contenuto scrollabile con ShaderMask per sfumatura in alto/basso anti-clipping
+                  Expanded(
+                    child: ShaderMask(
+                      shaderCallback: (Rect bounds) {
+                        return const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            Colors.black,
+                            Colors.black,
+                            Colors.transparent,
+                          ],
+                          stops: [0.0, 0.08, 0.92, 1.0],
+                        ).createShader(bounds);
+                      },
+                      blendMode: BlendMode.dstIn,
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.only(top: 8.0, bottom: 10.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Descrizione introduttiva
+                            Container(
+                              padding: const EdgeInsets.all(18.0),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF16191E).withValues(alpha: 0.72),
+                                borderRadius: BorderRadius.circular(20.0),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.12),
+                                  width: 1.0,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.3),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 10),
-                              Text(
-                                content.procedure!,
+                              child: Text(
+                                content.description,
+                                textAlign: TextAlign.left,
                                 style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 13.5,
-                                  height: 1.55,
-                                  fontWeight: FontWeight.w500,
-                                  color: textColor.withValues(alpha: 0.95),
+                                  fontSize: 14.5,
+                                  height: 1.6,
+                                  fontWeight: FontWeight.w400,
+                                  color: const Color(0xFFF1F5F9),
+                                ),
+                              ),
+                            ),
+
+                            // Procedimento (solo per le respirazioni)
+                            if (content.procedure != null) ...[
+                              const SizedBox(height: 14),
+                              Container(
+                                padding: const EdgeInsets.all(18.0),
+                                decoration: BoxDecoration(
+                                  color: accentColor.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(20.0),
+                                  border: Border.all(
+                                    color: accentColor.withValues(alpha: 0.40),
+                                    width: 1.0,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.25),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.format_list_bulleted_rounded,
+                                          size: 18,
+                                          color: accentColor,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          isIt ? "PROCEDIMENTO" : "INSTRUCTIONS",
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 12.0,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 1.1,
+                                            color: accentColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      content.procedure!,
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 13.5,
+                                        height: 1.55,
+                                        fontWeight: FontWeight.w500,
+                                        color: const Color(0xFFF8FAFC),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Selettore Voce Guida (Michela / Luigi)
+                  Column(
+                    children: [
+                      Text(
+                        isIt ? 'VOCE GUIDA' : 'GUIDE VOICE',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                          color: Colors.white.withValues(alpha: 0.65),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.15),
                           ),
                         ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Selettore Voce Guida (Michela / Luigi)
-              Column(
-                children: [
-                  Text(
-                    isIt ? 'VOCE GUIDA' : 'GUIDE VOICE',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                      color: textColor.withValues(alpha: 0.6),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.05)
-                          : Colors.black.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.1)
-                            : Colors.black.withValues(alpha: 0.08),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _buildVoiceOption(
-                          label: isIt ? 'Michela (Femminile)' : 'Michela (Female)',
-                          isSelected: settings.voiceSex == 1,
-                          accentColor: accentColor,
-                          textColor: textColor,
-                          onTap: () {
-                            ref.read(settingsProvider.notifier).changeVoiceSex(1);
-                            HapticFeedback.selectionClick();
-                          },
-                        ),
-                        const SizedBox(width: 4),
-                        _buildVoiceOption(
-                          label: isIt ? 'Luigi (Maschile)' : 'Luigi (Male)',
-                          isSelected: settings.voiceSex == 0,
-                          accentColor: accentColor,
-                          textColor: textColor,
-                          onTap: () {
-                            ref.read(settingsProvider.notifier).changeVoiceSex(0);
-                            HapticFeedback.selectionClick();
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                ],
-              ),
-
-              // Card Guida Visore & Tutorial Video In-App
-              GestureDetector(
-                onTap: () => showVrHeadsetTutorialDialog(context),
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: isDark ? 0.08 : 0.12),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: accentColor.withValues(alpha: 0.35),
-                      width: 1.0,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: accentColor.withValues(alpha: 0.18),
-                        ),
-                        child: Icon(
-                          Icons.play_circle_fill_rounded,
-                          color: accentColor,
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              isIt
-                                  ? "Guida Visore & Tutorial Video"
-                                  : "Headset Guide & Video Tutorial",
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: textColor,
-                              ),
+                            _buildVoiceOption(
+                              label: isIt ? 'Michela (Femminile)' : 'Michela (Female)',
+                              isSelected: settings.voiceSex == 1,
+                              accentColor: accentColor,
+                              textColor: Colors.white,
+                              onTap: () {
+                                ref.read(settingsProvider.notifier).changeVoiceSex(1);
+                                HapticFeedback.selectionClick();
+                              },
                             ),
-                            Text(
-                              isIt
-                                  ? "Player YouTube in-app e 4 consigli di sicurezza"
-                                  : "In-app YouTube player & 4 safety tips",
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w500,
-                                color: subTextColor,
-                              ),
+                            const SizedBox(width: 4),
+                            _buildVoiceOption(
+                              label: isIt ? 'Luigi (Maschile)' : 'Luigi (Male)',
+                              isSelected: settings.voiceSex == 0,
+                              accentColor: accentColor,
+                              textColor: Colors.white,
+                              onTap: () {
+                                ref.read(settingsProvider.notifier).changeVoiceSex(0);
+                                HapticFeedback.selectionClick();
+                              },
                             ),
                           ],
                         ),
                       ),
-                      Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 13,
-                        color: accentColor,
-                      ),
+                      const SizedBox(height: 12),
                     ],
                   ),
-                ),
-              ),
 
-              // Quick Launch: Avvio Immersivo Diretto & Avvio Visore
-              ElevatedButton.icon(
-                onPressed: () => _launchExperience(isVr: false),
-                icon: const Icon(Icons.stay_current_landscape_rounded, size: 20),
-                label: Text(
-                  isIt ? 'AVVIA ESPERIENZA IMMERSIVA' : 'LAUNCH IMMERSIVE EXPERIENCE',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.0,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: accentColor,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30),
-                  ),
-                  elevation: 3,
-                ),
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () => _launchExperience(isVr: true),
-                icon: Icon(
-                  Icons.view_in_ar_rounded,
-                  size: 20,
-                  color: accentColor,
-                ),
-                label: Text(
-                  isIt ? 'AVVIA IN VISORE VR' : 'LAUNCH IN VR HEADSET',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.0,
-                    color: textColor,
-                  ),
-                ),
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(
-                    color: accentColor.withValues(alpha: 0.6),
-                    width: 1.5,
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Center(
-                child: TextButton(
-                  onPressed: _onProceed,
-                  child: Text(
-                    isIt ? 'Opzioni avanzate' : 'Advanced options',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: textColor.withValues(alpha: 0.45),
+                  // Card Guida Visore & Tutorial Video In-App
+                  GestureDetector(
+                    onTap: () => showVrHeadsetTutorialDialog(context),
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: accentColor.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: accentColor.withValues(alpha: 0.40),
+                          width: 1.0,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.2),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: accentColor.withValues(alpha: 0.22),
+                            ),
+                            child: Icon(
+                              Icons.play_circle_fill_rounded,
+                              color: accentColor,
+                              size: 18,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isIt
+                                      ? "Guida Visore & Tutorial Video"
+                                      : "Headset Guide & Video Tutorial",
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                Text(
+                                  isIt
+                                      ? "Player YouTube in-app e 4 consigli di sicurezza"
+                                      : "In-app YouTube player & 4 safety tips",
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white.withValues(alpha: 0.75),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 13,
+                            color: accentColor,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
+
+                  // Quick Launch: Avvio Immersivo Diretto & Avvio Visore
+                  ElevatedButton.icon(
+                    onPressed: () => _launchExperience(isVr: false),
+                    icon: const Icon(Icons.stay_current_landscape_rounded, size: 20),
+                    label: Text(
+                      isIt ? 'AVVIA ESPERIENZA IMMERSIVA' : 'LAUNCH IMMERSIVE EXPERIENCE',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: accentColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      elevation: 3,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () => _launchExperience(isVr: true),
+                    icon: Icon(
+                      Icons.view_in_ar_rounded,
+                      size: 20,
+                      color: accentColor,
+                    ),
+                    label: Text(
+                      isIt ? 'AVVIA IN VISORE VR' : 'LAUNCH IN VR HEADSET',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.0,
+                        color: Colors.white,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(
+                        color: accentColor.withValues(alpha: 0.75),
+                        width: 1.5,
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Center(
+                    child: TextButton(
+                      onPressed: _onProceed,
+                      child: Text(
+                        isIt ? 'Opzioni avanzate' : 'Advanced options',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white.withValues(alpha: 0.55),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

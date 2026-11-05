@@ -60,7 +60,7 @@ class _VrHeadsetTutorialDialogState
     final subTextColor = AppColors.getSubTextColor(isDark);
 
     final embedUrl =
-        'https://www.youtube.com/embed/${widget.videoId}?playsinline=1&rel=0&modestbranding=1&controls=1&showinfo=0';
+        'https://www.youtube-nocookie.com/embed/${widget.videoId}?playsinline=1&rel=0&modestbranding=1&controls=1&enablejsapi=1&origin=https://www.youtube-nocookie.com';
 
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
@@ -182,6 +182,9 @@ class _VrHeadsetTutorialDialogState
                           InAppWebView(
                             initialUrlRequest: URLRequest(
                               url: WebUri(embedUrl),
+                              headers: {
+                                'Referer': 'https://www.youtube-nocookie.com/',
+                              },
                             ),
                             initialSettings: InAppWebViewSettings(
                               allowsInlineMediaPlayback: true,
@@ -190,6 +193,11 @@ class _VrHeadsetTutorialDialogState
                               transparentBackground: true,
                               supportZoom: false,
                               useWideViewPort: true,
+                              userAgent:
+                                  'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+                              preferredContentMode: UserPreferredContentMode.MOBILE,
+                              allowsAirPlayForMediaPlayback: true,
+                              allowsPictureInPictureMediaPlayback: true,
                             ),
                             onWebViewCreated: (controller) {
                               _webViewController = controller;
@@ -201,11 +209,19 @@ class _VrHeadsetTutorialDialogState
                                 });
                               }
                             },
+                            onReceivedError: (controller, request, error) {
+                              debugPrint('YouTube WebView error: ${error.description}');
+                            },
                             shouldOverrideUrlLoading:
                                 (controller, navigationAction) async {
                               final uri = navigationAction.request.url;
-                              if (uri != null &&
-                                  uri.toString().contains('youtube.com/embed')) {
+                              if (uri == null) return NavigationActionPolicy.ALLOW;
+                              final uriStr = uri.toString().toLowerCase();
+                              if (uriStr.contains('youtube.com') ||
+                                  uriStr.contains('youtube-nocookie.com') ||
+                                  uriStr.contains('googlevideo.com') ||
+                                  uriStr.contains('google.com') ||
+                                  uriStr.contains('ytimg.com')) {
                                 return NavigationActionPolicy.ALLOW;
                               }
                               // Non far uscire l'utente dall'applicazione

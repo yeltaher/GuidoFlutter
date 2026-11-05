@@ -6,6 +6,7 @@ class ExperienceContent extends Equatable {
   final String description;
   final String? procedure;
   final bool isBreathing;
+  final String imageAssetPath;
 
   const ExperienceContent({
     required this.title,
@@ -13,10 +14,11 @@ class ExperienceContent extends Equatable {
     required this.description,
     this.procedure,
     required this.isBreathing,
+    this.imageAssetPath = 'assets/images/experiences/bg_meditazione_generale_acqua.jpg',
   });
 
   @override
-  List<Object?> get props => [title, technique, description, procedure, isBreathing];
+  List<Object?> get props => [title, technique, description, procedure, isBreathing, imageAssetPath];
 }
 
 class ExperienceContentHelper {
@@ -50,6 +52,7 @@ class ExperienceContentHelper {
               ? "Porta la mano destra verso il naso, permettendo al pollice di chiudere la narice destra, mentre con l’anulare e il mignolo puoi chiudere la narice sinistra, alternando l’apertura e la chiusura della narice che ti verrà indicata durante l’esperienza.\n\nL’indice e il medio rimangono ripiegati o si può appoggiare la punta del dito indice e del medio verso la fronte, al centro delle sopracciglia.\n\nPer rispettare il procedimento originale, piega il gomito del braccio destro portando la mano al naso, mentre la mano sinistra posa sul ginocchio corrispondente con il palmo verso l'alto. Mantieni la schiena dritta."
               : "Bring your right hand toward your nose, allowing the thumb to gently close your right nostril, while the ring finger and little finger close the left nostril, alternating as guided during the experience.\n\nThe index and middle fingers can remain folded, or you may rest their tips on your forehead between your eyebrows.\n\nTo follow the traditional technique, bend your right elbow bringing your hand to the nose, while your left hand rests on your knee, palm facing upward. Keep your spine comfortably straight.",
           isBreathing: true,
+          imageAssetPath: 'assets/images/experiences/bg_respirazione_acqua.jpg',
         );
       }
 
@@ -67,6 +70,7 @@ class ExperienceContentHelper {
               ? "Puoi iniziare a sperimentare mettendoti sdraiato in posizione supina, per capire meglio come funziona il diaframma; con la pratica potrai farlo anche da seduto o in piedi.\n\nPrima di entrare nell’esperienza, posa una mano sulla pancia e una sul petto. L’obiettivo è fare alzare la mano appoggiata sulla pancia mentre quella sul petto rimane ferma.\n\nInizia gradualmente espirando con la bocca, fino a sentirti più sicuro nell’usare solo le narici. Nei momenti di forte stress puoi soffiare fuori l'aria sussurrando il suono 'Ah'."
               : "You can begin to explore this type of breathing by lying down on your back, which allows you to better understand how the diaphragm works.\n\nBefore entering the experience, place one hand on your belly and the other on your chest. The goal is to raise the hand on your belly while the hand on your chest remains still.\n\nBegin gently, exhaling through your mouth until you feel comfortable using only your nostrils. In times of stress, exhale with a soft 'Ah' whisper to release pressure.",
           isBreathing: true,
+          imageAssetPath: 'assets/images/experiences/bg_respirazione_aria.jpg',
         );
       }
 
@@ -84,6 +88,7 @@ class ExperienceContentHelper {
               ? "1. Lascia uscire tutta l’aria dai polmoni.\n2. Inspira lentamente con il naso contando fino a 4 (puoi mettere l'indice sotto il naso come a sentire il profumo di un fiore).\n3. Trattieni il respiro per 6 secondi.\n4. Espira lasciando uscire il fiato dalla bocca per 8 secondi.\n\nRipeti per 3 cicli o finché percepisci un rilassamento profondo."
               : "1. Let all the air out of your lungs.\n2. Inhale slowly through your nose for 4 seconds.\n3. Hold your breath for 6 seconds.\n4. Exhale gently through your mouth for 8 seconds.\n\nRepeat for 3 cycles or until you feel deep calm.",
           isBreathing: true,
+          imageAssetPath: 'assets/images/experiences/bg_respirazione_terra.jpg',
         );
       }
 
@@ -101,6 +106,7 @@ class ExperienceContentHelper {
               ? "Mantieni la stessa durata per ogni fase (respirazione diaframmatica di pancia):\n\n1. Inspira per 4 secondi.\n2. Trattieni il respiro per 4 secondi.\n3. Espira per 4 secondi.\n4. Mantieni i polmoni vuoti per 4 secondi.\n\nPratica da seduto, in piedi o coricato seguendo il battito armonico del fuoco."
               : "Keep each phase the same length using diaphragmatic belly breathing:\n\n1. Inhale for 4 seconds.\n2. Hold breath for 4 seconds.\n3. Exhale for 4 seconds.\n4. Hold lungs empty for 4 seconds.\n\nFollow the steady rhythm of the emerald flame.",
           isBreathing: true,
+          imageAssetPath: 'assets/images/experiences/bg_respirazione_fuoco.jpg',
         );
       }
     }
@@ -116,6 +122,7 @@ class ExperienceContentHelper {
             : "Start your day dedicating a few mindful moments to yourself.\n\nConnect with your inner alignment and the joy of living in the present. This water meditation helps you embrace your day feeling connected to life, vitality, and inner light.",
         procedure: null,
         isBreathing: false,
+        imageAssetPath: 'assets/images/experiences/bg_meditazione_mattino_acqua.jpg',
       );
     }
 
@@ -129,6 +136,7 @@ class ExperienceContentHelper {
             : "Recommended whenever you need a mindful break from daily tasks.\n\nReconnect with the serene energy of nature to recover your calm center and renew energy for the rest of your day.",
         procedure: null,
         isBreathing: false,
+        imageAssetPath: 'assets/images/experiences/bg_meditazione_pomeriggio_acqua.jpg',
       );
     }
 
@@ -142,6 +150,7 @@ class ExperienceContentHelper {
             : "A precious time to release daily tensions and focus on nourishing thoughts.\n\nIdeal to promote restful sleep and serene tranquility, wrapping you in deep warmth.",
         procedure: null,
         isBreathing: false,
+        imageAssetPath: 'assets/images/experiences/bg_meditazione_sera_acqua.jpg',
       );
     }
 
@@ -154,6 +163,7 @@ class ExperienceContentHelper {
           : "Suggested to ease anxiety and daily stress.\n\nIn stillness and quiet thoughts, clarity and solutions arise naturally.\n\nYou may experience this journey sitting, lying down, or standing in whatever posture feels most comfortable.",
       procedure: null,
       isBreathing: false,
+      imageAssetPath: 'assets/images/experiences/bg_meditazione_generale_acqua.jpg',
     );
   }
 }
