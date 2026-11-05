@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/database/settings_provider.dart';
 import '../../../core/session/zen_session_dto.dart';
 import '../../meditation/meditation_feature.dart';
+import '../../vr_safety/presentation/vr_headset_tutorial_dialog.dart';
 
 class SettingsTab extends ConsumerStatefulWidget {
   const SettingsTab({super.key});
@@ -238,19 +239,13 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                                           : Colors.black12,
                                     ),
 
-                                    // 7b. TUTORIAL SICUREZZA VR
+                                    // 7b. TUTORIAL SICUREZZA VISORE
                                     _buildVrSafetySetting(
                                       isDark: isDark,
                                       accentColor: accentColor,
                                       subTextColor: subColor,
                                       isItalian: settings.language == 0,
-                                      onTutorialTap: () => _showVrSafetyDialog(
-                                        context: context,
-                                        isDark: isDark,
-                                        isItalian: settings.language == 0,
-                                        accentColor: accentColor,
-                                        textColor: textColor,
-                                      ),
+                                      onTutorialTap: () => showVrHeadsetTutorialDialog(context),
                                     ),
 
                                     Divider(
@@ -961,7 +956,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          isItalian ? "TUTORIAL SICUREZZA VR" : "VR SAFETY TUTORIAL",
+          isItalian ? "TUTORIAL SICUREZZA VISORE" : "VR HEADSET SAFETY TUTORIAL",
           style: GoogleFonts.plusJakartaSans(
             fontSize: 12,
             fontWeight: FontWeight.w800,
@@ -970,47 +965,68 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
           ),
         ),
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.03)
-                : Colors.black.withValues(alpha: 0.03),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark ? Colors.white12 : Colors.black12,
-              width: 1.0,
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.health_and_safety_rounded,
-                    color: accentColor,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    isItalian ? "Linee guida visore" : "Headset guidelines",
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white : Colors.black87,
-                    ),
-                  ),
-                ],
+        GestureDetector(
+          onTap: onTutorialTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.03)
+                  : Colors.black.withValues(alpha: 0.03),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isDark ? Colors.white12 : Colors.black12,
+                width: 1.0,
               ),
-              Semantics(
-                button: true,
-                label: "Guarda tutorial sicurezza VR",
-                child: GestureDetector(
-                  onTap: onTutorialTap,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.smart_display_rounded,
+                        color: accentColor,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isItalian
+                                  ? "Tutorial Sicurezza Visore"
+                                  : "VR Headset Safety Tutorial",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: isDark ? Colors.white : Colors.black87,
+                              ),
+                            ),
+                            Text(
+                              isItalian
+                                  ? "Player YouTube in-app e consigli"
+                                  : "In-app YouTube player & safety tips",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: subTextColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Semantics(
+                  button: true,
+                  label: "Guarda tutorial sicurezza VR",
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
+                      horizontal: 14,
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
@@ -1021,171 +1037,21 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                       ),
                     ),
                     child: Text(
-                      isItalian ? "Guida" : "Guide",
+                      isItalian ? "Guarda Tutorial" : "Watch Tutorial",
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: accentColor,
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  void _showVrSafetyDialog({
-    required BuildContext context,
-    required bool isDark,
-    required bool isItalian,
-    required Color accentColor,
-    required Color textColor,
-  }) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? AppColors.darkCard : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Row(
-          children: [
-            Icon(Icons.health_and_safety_rounded, color: accentColor, size: 26),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                isItalian ? "Sicurezza e Visore VR" : "VR Safety & Headset Guide",
-                style: GoogleFonts.playfairDisplay(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: textColor,
-                ),
-              ),
+              ],
             ),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildSafetyTip(
-                icon: Icons.chair_rounded,
-                title: isItalian ? "1. Posizione sicura" : "1. Safe posture",
-                desc: isItalian
-                    ? "Pratica sempre da seduto o sdraiato in un ambiente privo di ostacoli."
-                    : "Always practice seated or lying down in an obstacle-free space.",
-                isDark: isDark,
-                accentColor: accentColor,
-              ),
-              const SizedBox(height: 12),
-              _buildSafetyTip(
-                icon: Icons.visibility_rounded,
-                title: isItalian ? "2. Regolazione lenti" : "2. Lens alignment",
-                desc: isItalian
-                    ? "Regola la distanza interpupillare del visore Cardboard per evitare affaticamento visivo."
-                    : "Adjust interpupillary distance for a sharp, relaxed stereoscopic view.",
-                isDark: isDark,
-                accentColor: accentColor,
-              ),
-              const SizedBox(height: 12),
-              _buildSafetyTip(
-                icon: Icons.pause_circle_outline_rounded,
-                title: isItalian ? "3. Ascolta il tuo corpo" : "3. Listen to your body",
-                desc: isItalian
-                    ? "Se avverti vertigini o disorientamento, rimuovi il visore e respira a occhi aperti."
-                    : "If dizziness or disorientation occurs, remove the headset immediately.",
-                isDark: isDark,
-                accentColor: accentColor,
-              ),
-              const SizedBox(height: 12),
-              _buildSafetyTip(
-                icon: Icons.timer_outlined,
-                title: isItalian ? "4. Durata consigliata" : "4. Recommended duration",
-                desc: isItalian
-                    ? "Inizia con sessioni da 5-10 minuti prima di affrontare meditazioni prolungate."
-                    : "Start with 5-10 minute sessions before progressing to longer journeys.",
-                isDark: isDark,
-                accentColor: accentColor,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              const youtubeSafetyUrl = "https://www.youtube.com/results?search_query=google+cardboard+vr+safety+guide";
-              final uri = Uri.parse(youtubeSafetyUrl);
-              try {
-                if (await canLaunchUrl(uri)) {
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                }
-              } catch (_) {}
-            },
-            child: Text(
-              isItalian ? "Video Tutorial (YouTube)" : "Video Tutorial (YouTube)",
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w700,
-                color: accentColor,
-              ),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: accentColor,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            ),
-            child: Text(
-              isItalian ? "Ho capito" : "Got it",
-              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSafetyTip({
-    required IconData icon,
-    required String title,
-    required String desc,
-    required bool isDark,
-    required Color accentColor,
-  }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18, color: accentColor),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? Colors.white : Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                desc,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11.5,
-                  color: isDark ? Colors.white70 : Colors.black54,
-                  height: 1.35,
-                ),
-              ),
-            ],
           ),
         ),
       ],
     );
   }
 }
+

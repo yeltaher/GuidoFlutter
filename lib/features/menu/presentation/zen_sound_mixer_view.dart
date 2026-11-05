@@ -92,7 +92,7 @@ class _ZenSoundMixerViewState extends ConsumerState<ZenSoundMixerView>
       await _waterPlayer.setVolume(_clampVolume(_waterVolume));
 
       if (!mounted) return;
-      await _windPlayer.setAsset('assets/audio/respirazioni/vento.m4a');
+      await _windPlayer.setAsset('assets/audio/ambient/vento.m4a');
       if (!mounted) return;
       await _windPlayer.setLoopMode(LoopMode.one);
       if (!mounted) return;

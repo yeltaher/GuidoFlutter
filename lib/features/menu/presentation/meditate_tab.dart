@@ -7,6 +7,7 @@ import '../../../core/database/settings_provider.dart';
 import '../../../core/session/zen_session_dto.dart';
 import '../../../core/services/daily_quotes_service.dart';
 import '../../meditation/meditation_feature.dart';
+import 'widgets/coming_soon_dialog.dart';
 
 class MeditateTab extends ConsumerStatefulWidget {
   const MeditateTab({super.key});
@@ -309,29 +310,22 @@ class _MeditateTabState extends ConsumerState<MeditateTab> {
                           : "Elevate your mind with the lightness of air and expansion of self.",
                       duration: "15 MIN",
                       isPremium: true,
-                      isLocked: !settings.isUnlocked,
+                      isLocked: false,
+                      isComingSoon: true,
+                      comingSoonElement:
+                          settings.language == 0 ? "Aria" : "Air",
+                      comingSoonMonth:
+                          settings.language == 0 ? "Marzo" : "March",
+                      comingSoonBadge: settings.language == 0
+                          ? "PROSSIMA USCITA: MARZO"
+                          : "COMING SOON: MARCH",
                       pathIcon: Icons.air_rounded,
                       pathIconColor: const Color(0xFF06B6D4),
                       isDark: isDark,
                       accentColor: accentColor,
                       textColor: textColor,
                       subTextColor: subTextColor,
-                      onTap: () {
-                        if (settings.isUnlocked) {
-                          launchZenSession(
-                            context: context,
-                            ref: ref,
-                            title: settings.language == 0
-                                ? "Percorso Aria"
-                                : "Air Path",
-                            sceneName: ZenScenes.airMeditation,
-                            durationSeconds: 900.0,
-                            isPremium: true,
-                          );
-                        } else {
-                          _showPurchaseDialog(context);
-                        }
-                      },
+                      onTap: () {},
                     ),
                     const SizedBox(height: 12),
                     _buildPathCard(
@@ -344,29 +338,22 @@ class _MeditateTabState extends ConsumerState<MeditateTab> {
                           : "Rekindle inner vitality and transform tension into energy.",
                       duration: "15 MIN",
                       isPremium: true,
-                      isLocked: !settings.isUnlocked,
+                      isLocked: false,
+                      isComingSoon: true,
+                      comingSoonElement:
+                          settings.language == 0 ? "Fuoco" : "Fire",
+                      comingSoonMonth:
+                          settings.language == 0 ? "Maggio" : "May",
+                      comingSoonBadge: settings.language == 0
+                          ? "PROSSIMA USCITA: MAGGIO"
+                          : "COMING SOON: MAY",
                       pathIcon: Icons.local_fire_department_rounded,
                       pathIconColor: const Color(0xFFF97316),
                       isDark: isDark,
                       accentColor: accentColor,
                       textColor: textColor,
                       subTextColor: subTextColor,
-                      onTap: () {
-                        if (settings.isUnlocked) {
-                          launchZenSession(
-                            context: context,
-                            ref: ref,
-                            title: settings.language == 0
-                                ? "Percorso Fuoco"
-                                : "Fire Path",
-                            sceneName: ZenScenes.fireMeditation,
-                            durationSeconds: 900.0,
-                            isPremium: true,
-                          );
-                        } else {
-                          _showPurchaseDialog(context);
-                        }
-                      },
+                      onTap: () {},
                     ),
                     const SizedBox(height: 12),
                     _buildPathCard(
@@ -379,29 +366,22 @@ class _MeditateTabState extends ConsumerState<MeditateTab> {
                           : "Deep grounding and ancient stability to rediscover your center.",
                       duration: "20 MIN",
                       isPremium: true,
-                      isLocked: !settings.isUnlocked,
+                      isLocked: false,
+                      isComingSoon: true,
+                      comingSoonElement:
+                          settings.language == 0 ? "Terra" : "Earth",
+                      comingSoonMonth:
+                          settings.language == 0 ? "Gennaio" : "January",
+                      comingSoonBadge: settings.language == 0
+                          ? "PROSSIMA USCITA: GENNAIO"
+                          : "COMING SOON: JANUARY",
                       pathIcon: Icons.landscape_rounded,
                       pathIconColor: const Color(0xFF84CC16),
                       isDark: isDark,
                       accentColor: accentColor,
                       textColor: textColor,
                       subTextColor: subTextColor,
-                      onTap: () {
-                        if (settings.isUnlocked) {
-                          launchZenSession(
-                            context: context,
-                            ref: ref,
-                            title: settings.language == 0
-                                ? "Percorso Terra"
-                                : "Earth Path",
-                            sceneName: ZenScenes.earthMeditation,
-                            durationSeconds: 1200.0,
-                            isPremium: true,
-                          );
-                        } else {
-                          _showPurchaseDialog(context);
-                        }
-                      },
+                      onTap: () {},
                     ),
                     const SizedBox(height: 20),
                   ],
@@ -710,12 +690,30 @@ class _MeditateTabState extends ConsumerState<MeditateTab> {
     required VoidCallback onTap,
     IconData? pathIcon,
     Color? pathIconColor,
+    bool isComingSoon = false,
+    String? comingSoonBadge,
+    String? comingSoonMonth,
+    String? comingSoonElement,
   }) {
     return Semantics(
       button: true,
-      label: "Interactive element",
+      label: title,
       child: GestureDetector(
-        onTap: onTap,
+        onTap: () {
+          if (isComingSoon) {
+            final isIt = ref.read(settingsProvider).language == 0;
+            showComingSoonDialog(
+              context,
+              element: comingSoonElement ?? title,
+              month: comingSoonMonth ?? "2027",
+              elementColor: pathIconColor ?? accentColor,
+              isDark: isDark,
+              isItalian: isIt,
+            );
+          } else {
+            onTap();
+          }
+        },
         child: Container(
           width: double.infinity,
           decoration: AppColors.japandiCardDecoration(
@@ -762,30 +760,80 @@ class _MeditateTabState extends ConsumerState<MeditateTab> {
                           color: subTextColor,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: isPremium
-                              ? AppColors.goldAccent.withValues(alpha: 0.15)
-                              : AppColors.successAccent.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
+                      if (isComingSoon) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: (pathIconColor ?? accentColor)
+                                .withValues(alpha: isDark ? 0.20 : 0.25),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: (pathIconColor ?? accentColor)
+                                  .withValues(alpha: 0.5),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.calendar_today_rounded,
+                                size: 9,
+                                color: pathIconColor ?? accentColor,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  comingSoonBadge ?? "PROSSIMA USCITA",
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: pathIconColor ?? accentColor,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ] else ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
                             color: isPremium
-                                ? AppColors.goldAccent.withValues(alpha: 0.3)
-                                : AppColors.successAccent.withValues(alpha: 0.3),
+                                ? AppColors.goldAccent.withValues(alpha: 0.15)
+                                : AppColors.successAccent.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: isPremium
+                                  ? AppColors.goldAccent.withValues(alpha: 0.3)
+                                  : AppColors.successAccent
+                                      .withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Text(
+                            isPremium ? "PREMIUM" : "FREE",
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              color: isPremium
+                                  ? AppColors.goldAccent
+                                  : AppColors.successAccent,
+                              letterSpacing: 0.5,
+                            ),
                           ),
                         ),
-                        child: Text(
-                          isPremium ? "PREMIUM" : "FREE",
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            color: isPremium ? AppColors.goldAccent : AppColors.successAccent,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ),
+                      ],
                     ],
                   ),
                   if (isLocked)

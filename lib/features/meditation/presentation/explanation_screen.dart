@@ -10,6 +10,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'session_launch_helper.dart';
 
 import 'experience_content_helper.dart';
+import '../../vr_safety/presentation/vr_headset_tutorial_dialog.dart';
 
 class ExplanationScreen extends ConsumerStatefulWidget {
   final String title;
@@ -120,6 +121,20 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: IconThemeData(color: textColor),
+        actions: [
+          IconButton(
+            tooltip: isIt
+                ? "Guida Visore & Tutorial Video"
+                : "Headset Guide & Video Tutorial",
+            icon: Icon(
+              Icons.smart_display_rounded,
+              color: accentColor,
+              size: 24,
+            ),
+            onPressed: () => showVrHeadsetTutorialDialog(context),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SafeArea(
         child: Padding(
@@ -332,6 +347,72 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
                   ),
                   const SizedBox(height: 14),
                 ],
+              ),
+
+              // Card Guida Visore & Tutorial Video In-App
+              GestureDetector(
+                onTap: () => showVrHeadsetTutorialDialog(context),
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: isDark ? 0.08 : 0.12),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: accentColor.withValues(alpha: 0.35),
+                      width: 1.0,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: accentColor.withValues(alpha: 0.18),
+                        ),
+                        child: Icon(
+                          Icons.play_circle_fill_rounded,
+                          color: accentColor,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isIt
+                                  ? "Guida Visore & Tutorial Video"
+                                  : "Headset Guide & Video Tutorial",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: textColor,
+                              ),
+                            ),
+                            Text(
+                              isIt
+                                  ? "Player YouTube in-app e 4 consigli di sicurezza"
+                                  : "In-app YouTube player & 4 safety tips",
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w500,
+                                color: subTextColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 13,
+                        color: accentColor,
+                      ),
+                    ],
+                  ),
+                ),
               ),
 
               // Quick Launch: Avvio Immersivo Diretto & Avvio Visore

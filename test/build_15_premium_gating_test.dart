@@ -254,7 +254,7 @@ void main() {
 
   group('Build 15: 3. MeditateTab Cataloging & Gating Tests', () {
     testWidgets('MeditateTab shows Free badges for Acqua and Generale, and opens /premium for locked items', (tester) async {
-      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.physicalSize = const Size(800, 3000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
@@ -305,8 +305,8 @@ void main() {
       expect(find.text('Percorso Fuoco (Meditazione)'), findsOneWidget);
       expect(find.text('Percorso Terra (Meditazione)'), findsOneWidget);
 
-      // Scroll to and tap locked Percorso Aria
-      final ariaFinder = find.text('Percorso Aria (Meditazione)');
+      // Scroll to and tap locked Respirazione Aria (Premium)
+      final ariaFinder = find.text('Respirazione Aria (Premium)');
       await tester.ensureVisible(ariaFinder);
       await tester.pumpAndSettle();
       await tester.tap(ariaFinder);

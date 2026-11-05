@@ -10,6 +10,7 @@ import '../../../core/database/repositories/user_repository.dart';
 import '../../../core/services/daily_quotes_service.dart';
 import '../../../core/session/zen_session_dto.dart';
 import '../../meditation/meditation_feature.dart';
+import 'widgets/coming_soon_dialog.dart';
 
 class HomeJapandiTab extends ConsumerStatefulWidget {
   final bool isActive;
@@ -1017,6 +1018,12 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                   isBreathing: false,
                                   elementColor: const Color(0xFFF97316),
                                   isPremium: true,
+                                  isComingSoon: true,
+                                  comingSoonElement: isIt ? "Fuoco" : "Fire",
+                                  comingSoonMonth: isIt ? "Maggio" : "May",
+                                  comingSoonBadge: isIt
+                                      ? "PROSSIMA USCITA: MAGGIO"
+                                      : "COMING SOON: MAY",
                                   onTap: () {
                                     launchZenSession(
                                       context: context,
@@ -1100,6 +1107,12 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                   isBreathing: false,
                                   elementColor: const Color(0xFF84CC16),
                                   isPremium: true,
+                                  isComingSoon: true,
+                                  comingSoonElement: isIt ? "Terra" : "Earth",
+                                  comingSoonMonth: isIt ? "Gennaio" : "January",
+                                  comingSoonBadge: isIt
+                                      ? "PROSSIMA USCITA: GENNAIO"
+                                      : "COMING SOON: JANUARY",
                                   onTap: () {
                                     launchZenSession(
                                       context: context,
@@ -1183,6 +1196,12 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                   isBreathing: false,
                                   elementColor: const Color(0xFF06B6D4),
                                   isPremium: true,
+                                  isComingSoon: true,
+                                  comingSoonElement: isIt ? "Aria" : "Air",
+                                  comingSoonMonth: isIt ? "Marzo" : "March",
+                                  comingSoonBadge: isIt
+                                      ? "PROSSIMA USCITA: MARZO"
+                                      : "COMING SOON: MARCH",
                                   onTap: () {
                                     launchZenSession(
                                       context: context,
@@ -1436,9 +1455,13 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
     required bool isDark,
     required Color textColor,
     required Color subTextColor,
+    bool isComingSoon = false,
+    String? comingSoonMonth,
+    String? comingSoonElement,
+    String? comingSoonBadge,
   }) {
     final settings = ref.watch(settingsProvider);
-    final isLocked = isPremium && !settings.isUnlocked;
+    final isLocked = !isComingSoon && isPremium && !settings.isUnlocked;
 
     // Regola icone congrue per tipologia:
     // Meditazione -> omino zen che medita (Icons.self_improvement_rounded)
@@ -1454,7 +1477,16 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
       child: GestureDetector(
         onTap: () {
           HapticFeedback.lightImpact();
-          if (isLocked) {
+          if (isComingSoon) {
+            showComingSoonDialog(
+              context,
+              element: comingSoonElement ?? title,
+              month: comingSoonMonth ?? "2027",
+              elementColor: elementColor,
+              isDark: isDark,
+              isItalian: settings.language == 0,
+            );
+          } else if (isLocked) {
             context.push('/premium');
           } else {
             onTap();
@@ -1497,30 +1529,31 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Tag tipologia e Badge Premium/Gratis
-                    Row(
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      runSpacing: 4,
                       children: [
-                        Flexible(
-                          child: Text(
-                            typeLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 9.0,
-                              fontWeight: FontWeight.w800,
-                              color: elementColor,
-                              letterSpacing: 0.7,
-                            ),
+                        Text(
+                          typeLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 9.0,
+                            fontWeight: FontWeight.w800,
+                            color: elementColor,
+                            letterSpacing: 0.7,
                           ),
                         ),
-                        if (isBreathing) ...[
-                          const SizedBox(width: 5),
+                        if (isBreathing)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 5,
                               vertical: 1.5,
                             ),
                             decoration: BoxDecoration(
-                              color: elementColor.withValues(alpha: isDark ? 0.20 : 0.25),
+                              color: elementColor
+                                  .withValues(alpha: isDark ? 0.20 : 0.25),
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(
                                 color: elementColor.withValues(alpha: 0.45),
@@ -1537,45 +1570,91 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                               ),
                             ),
                           ),
-                        ],
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: (isPremium
-                                    ? AppColors.goldAccent
-                                    : AppColors.successAccent)
-                                .withValues(alpha: isDark ? 0.14 : 0.18),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (isLocked) ...[
-                                const Icon(
-                                  Icons.lock_rounded,
-                                  size: 10,
-                                  color: AppColors.goldAccent,
-                                ),
-                                const SizedBox(width: 3),
-                              ],
-                              Text(
-                                isPremium ? "PREMIUM" : "GRATIS",
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 8.0,
-                                  fontWeight: FontWeight.w800,
-                                  color: isPremium
-                                      ? AppColors.goldAccent
-                                      : AppColors.successAccent,
-                                  letterSpacing: 0.4,
-                                ),
+                        if (isComingSoon)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: elementColor
+                                  .withValues(alpha: isDark ? 0.20 : 0.25),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: elementColor.withValues(alpha: 0.5),
+                                width: 0.8,
                               ),
-                            ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.calendar_today_rounded,
+                                  size: 9,
+                                  color: elementColor,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    comingSoonBadge ??
+                                        (settings.language == 0
+                                            ? "PROSSIMA USCITA"
+                                            : "COMING SOON"),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 8.0,
+                                      fontWeight: FontWeight.w800,
+                                      color: elementColor,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: (isPremium
+                                      ? AppColors.goldAccent
+                                      : AppColors.successAccent)
+                                  .withValues(alpha: isDark ? 0.14 : 0.18),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (isLocked) ...[
+                                  const Icon(
+                                    Icons.lock_rounded,
+                                    size: 10,
+                                    color: AppColors.goldAccent,
+                                  ),
+                                  const SizedBox(width: 3),
+                                ],
+                                Flexible(
+                                  child: Text(
+                                    isPremium ? "PREMIUM" : "GRATIS",
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 8.0,
+                                      fontWeight: FontWeight.w800,
+                                      color: isPremium
+                                          ? AppColors.goldAccent
+                                          : AppColors.successAccent,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -1633,27 +1712,35 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
 
               const SizedBox(width: 10),
 
-              // Tasto Play o Lucchetto
+              // Tasto Play, Info Roadmap o Lucchetto
               Container(
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: isLocked
-                      ? AppColors.goldAccent.withValues(alpha: 0.15)
-                      : elementColor.withValues(alpha: isDark ? 0.20 : 0.15),
+                  color: isComingSoon
+                      ? elementColor.withValues(alpha: isDark ? 0.20 : 0.15)
+                      : (isLocked
+                          ? AppColors.goldAccent.withValues(alpha: 0.15)
+                          : elementColor.withValues(alpha: isDark ? 0.20 : 0.15)),
                   border: Border.all(
-                    color: isLocked
-                        ? AppColors.goldAccent.withValues(alpha: 0.4)
-                        : elementColor.withValues(alpha: 0.35),
+                    color: isComingSoon
+                        ? elementColor.withValues(alpha: 0.45)
+                        : (isLocked
+                            ? AppColors.goldAccent.withValues(alpha: 0.4)
+                            : elementColor.withValues(alpha: 0.35)),
                     width: 1.0,
                   ),
                 ),
                 child: Icon(
-                  isLocked
-                      ? Icons.lock_outline_rounded
-                      : Icons.play_arrow_rounded,
-                  color: isLocked ? AppColors.goldAccent : elementColor,
+                  isComingSoon
+                      ? Icons.info_outline_rounded
+                      : (isLocked
+                          ? Icons.lock_outline_rounded
+                          : Icons.play_arrow_rounded),
+                  color: isComingSoon
+                      ? elementColor
+                      : (isLocked ? AppColors.goldAccent : elementColor),
                   size: 18,
                 ),
               ),
@@ -1728,9 +1815,12 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
     String? sceneName,
     double durationSeconds = 900.0,
     bool isPremium = false,
+    bool isComingSoon = false,
+    String? comingSoonMonth,
+    String? comingSoonElement,
   }) {
     final settings = ref.watch(settingsProvider);
-    final isLocked = isPremium && !settings.isUnlocked;
+    final isLocked = !isComingSoon && isPremium && !settings.isUnlocked;
 
     // Icona congrua per la card
     final typeIcon = isBreathing
@@ -1742,7 +1832,16 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
       label: title,
       child: GestureDetector(
         onTap: () {
-          if (isLocked) {
+          if (isComingSoon) {
+            showComingSoonDialog(
+              context,
+              element: comingSoonElement ?? title,
+              month: comingSoonMonth ?? "2027",
+              elementColor: accentColor,
+              isDark: isDark,
+              isItalian: settings.language == 0,
+            );
+          } else if (isLocked) {
             context.push('/premium');
           } else {
             launchZenSession(
@@ -1792,24 +1891,37 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: (isLocked
-                                          ? AppColors.goldAccent
-                                          : accentColor)
+                                  color: (isComingSoon
+                                          ? accentColor
+                                          : (isLocked
+                                              ? AppColors.goldAccent
+                                              : accentColor))
                                       .withValues(
-                                    alpha: isDark ? 0.08 : 0.15,
+                                    alpha: isDark
+                                        ? (isComingSoon ? 0.20 : 0.08)
+                                        : 0.15,
                                   ),
                                   borderRadius: BorderRadius.circular(8),
+                                  border: isComingSoon
+                                      ? Border.all(
+                                          color:
+                                              accentColor.withValues(alpha: 0.5),
+                                          width: 0.8,
+                                        )
+                                      : null,
                                 ),
                                 child: Text(
                                   tag,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 8.0,
+                                    fontSize: isComingSoon ? 7.0 : 8.0,
                                     fontWeight: FontWeight.bold,
-                                    color: isLocked
-                                        ? AppColors.goldAccent
-                                        : accentColor,
+                                    color: isComingSoon
+                                        ? accentColor
+                                        : (isLocked
+                                            ? AppColors.goldAccent
+                                            : accentColor),
                                     letterSpacing: 0.5,
                                   ),
                                 ),
@@ -1817,7 +1929,13 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                             ],
                           ),
                         ),
-                        if (isLocked)
+                        if (isComingSoon)
+                          Icon(
+                            Icons.calendar_today_rounded,
+                            color: accentColor,
+                            size: 14,
+                          )
+                        else if (isLocked)
                           const Icon(
                             Icons.lock_outline_rounded,
                             color: AppColors.goldAccent,

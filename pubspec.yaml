@@ -71,6 +71,8 @@ flutter:
   assets:
     - assets/images/
     - assets/app_icon.png
+    - assets/audio/ambient/
+    - assets/audio/respirazioni/
     - assets/vr_experiences/respirazione_aria/
     - assets/vr_experiences/respirazione_aria/audio/
     - assets/vr_experiences/respirazione_acqua/
