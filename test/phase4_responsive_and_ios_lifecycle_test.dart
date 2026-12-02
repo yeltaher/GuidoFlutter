@@ -168,7 +168,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
 
-      expect(find.text('Guido'), findsOneWidget);
+      expect(find.text('Raido'), findsOneWidget);
       expect(find.text('Meditazione del Mattino'), findsOneWidget);
       expect(find.text('Scopri'), findsOneWidget);
       expect(find.text('Consapevolezza'), findsOneWidget);

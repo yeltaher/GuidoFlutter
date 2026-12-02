@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Guido VR - Meditazione Generale (Elemento Acqua • 432 Hz)</title>
+  <title>Raido VR - Meditazione Generale (Elemento Acqua • 432 Hz)</title>
   
   <style>
     :root {
@@ -153,15 +153,14 @@
       fill: currentColor;
     }
 
-    /* 2D Monoscopic Subtitles - Bound to Michela IT Voice */
-    /* Positioned safely above bottom (bottom: 42%) with soft glow and subtle black drop shadow, NO dark box */
+    /* 2D Monoscopic Subtitles - Discreet bottom safe-area pill */
     #hud-subtitles {
       position: absolute;
-      bottom: 42%;
+      bottom: max(20px, env(safe-area-inset-bottom, 20px));
       left: 50%;
       transform: translateX(-50%);
-      width: 86%;
-      max-width: 780px;
+      width: auto;
+      max-width: 82%;
       text-align: center;
       pointer-events: none;
       z-index: 25;
@@ -169,22 +168,30 @@
       transition: opacity 0.4s ease-out;
     }
 
+    body.vr-active #hud-subtitles {
+      display: none !important;
+    }
+
     #hud-subtitles.visible {
       opacity: 1;
     }
 
     #hud-subtitles-text {
-      font-size: 20px;
-      line-height: 1.45;
-      font-weight: 700;
+      display: inline-block;
+      font-size: 14px;
+      line-height: 1.4;
+      font-weight: 500;
       color: #ffffff;
-      text-shadow: 0 0 10px rgba(16, 185, 129, 0.60), 0 2px 4px rgba(0, 0, 0, 0.95);
-      letter-spacing: 0.3px;
+      background: rgba(10, 12, 16, 0.42);
+      padding: 6px 14px;
+      border-radius: 12px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      letter-spacing: 0.2px;
     }
 
     @media (min-width: 768px) {
       #hud-subtitles-text {
-        font-size: 24px;
+        font-size: 15px;
       }
     }
 
@@ -399,7 +406,7 @@
         <svg id="icon-play" viewBox="0 0 24 24" style="display:none;"><path d="M8 5v14l11-7z"/></svg>
       </button>
 
-      <button id="btn-exit" class="min-btn" aria-label="Esci" title="Torna a Guido">
+      <button id="btn-exit" class="min-btn" aria-label="Esci" title="Torna a Raido">
         <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
       </button>
     </div>
@@ -433,7 +440,7 @@
 
       <div class="modal-actions">
         <button id="modal-btn-restart" class="modal-btn modal-btn-restart">Ricomincia</button>
-        <button id="modal-btn-exit" class="modal-btn modal-btn-exit">Torna a Guido</button>
+        <button id="modal-btn-exit" class="modal-btn modal-btn-exit">Torna a Raido</button>
       </div>
     </div>
   </div>
@@ -535,8 +542,8 @@
     const urlParams = new URLSearchParams(window.location.search);
     const voiceParam = (urlParams.get('voice') || '').toLowerCase();
     const langParam = (urlParams.get('lang') || '').toLowerCase();
+    const isEnglish = (langParam === 'en' || voiceParam.startsWith('en'));
     if (audioVoice) {
-      const isEnglish = (langParam === 'en' || voiceParam.startsWith('en'));
       let voiceSrc = 'audio/voice_it.mp3';
       if (isEnglish) {
         voiceSrc = (voiceParam === 'en_m' || voiceParam === 'm') ? 'audio/voice_en_m.mp3' : 'audio/voice_en_f.mp3';
@@ -2508,11 +2515,33 @@
     }
 
     /* --- 11. IN-VR 3D COMPLETION POPUP (Cardboard Safe Gaze-Dwell Interaction) --- */
+    function positionVRPopupInFrontOfCamera(popupGroup, distance = 2.4) {
+      if (!popupGroup || !camera) return;
+      if (cameraRig) cameraRig.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+      const camWorldPos = new THREE.Vector3();
+      const camForward = new THREE.Vector3();
+      camera.getWorldPosition(camWorldPos);
+      camera.getWorldDirection(camForward);
+      camForward.y = 0;
+      if (camForward.lengthSq() < 1e-6) {
+        camForward.set(0, 0, -1);
+      } else {
+        camForward.normalize();
+      }
+      popupGroup.position.set(
+        camWorldPos.x + camForward.x * distance,
+        camWorldPos.y,
+        camWorldPos.z + camForward.z * distance
+      );
+      popupGroup.lookAt(camWorldPos);
+    }
+
     function buildVRCompletionPopup() {
       vrCompletionPopupGroup = new THREE.Group();
-      vrCompletionPopupGroup.position.set(0, 0, -2.4);
+      vrCompletionPopupGroup.position.set(0, 1.8, 9.6);
       vrCompletionPopupGroup.visible = false;
-      camera.add(vrCompletionPopupGroup);
+      scene.add(vrCompletionPopupGroup);
 
       // Card Background
       const cardCanvas = document.createElement('canvas');
@@ -2533,19 +2562,19 @@
       cCtx.fillStyle = '#FFFFFF';
       cCtx.font = 'bold 54px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
       cCtx.textAlign = 'center';
-      cCtx.fillText('SESSIONE COMPLETATA', 512, 140);
+      cCtx.fillText(isEnglish ? 'SESSION COMPLETE' : 'SESSIONE COMPLETATA', 512, 140);
 
       cCtx.fillStyle = '#34d399';
       cCtx.font = '36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      cCtx.fillText('Meditazione Generale • Acqua • 432 Hz', 512, 210);
+      cCtx.fillText(isEnglish ? 'General Meditation • Water • 432 Hz' : 'Meditazione Generale • Acqua • 432 Hz', 512, 210);
 
       cCtx.fillStyle = 'rgba(255, 255, 255, 0.85)';
       cCtx.font = '38px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      cCtx.fillText('Durata: 07:36  |  XP Guadagnati: +150', 512, 330);
+      cCtx.fillText(isEnglish ? 'Duration: 07:36  |  XP Earned: +150' : 'Durata: 07:36  |  XP Guadagnati: +150', 512, 330);
 
       cCtx.fillStyle = '#fbbf24';
       cCtx.font = 'italic 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      cCtx.fillText('Mantello di luce attivo nella tua consapevolezza', 512, 410);
+      cCtx.fillText(isEnglish ? 'Cloak of light active in your awareness' : 'Mantello di luce attivo nella tua consapevolezza', 512, 410);
 
       const cardTex = new THREE.CanvasTexture(cardCanvas);
       const cardMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.5), new THREE.MeshBasicMaterial({
@@ -2555,7 +2584,7 @@
       }));
       vrCompletionPopupGroup.add(cardMesh);
 
-      // 3D Interactive Gaze Buttons: "RIPETI" and "ESCI"
+      // 3D Interactive Gaze Buttons: "RIPETI"/"REPEAT" and "ESCI"/"EXIT"
       function createVRButton(text, bgHex, xPos, actionType) {
         const bCanvas = document.createElement('canvas');
         bCanvas.width = 512;
@@ -2588,8 +2617,8 @@
         return bMesh;
       }
 
-      const btnRepeat = createVRButton('RIPETI', 'rgba(255, 255, 255, 0.25)', -0.46, 'restart');
-      const btnExitVR = createVRButton('ESCI', 'rgba(16, 185, 129, 0.85)', 0.46, 'exit');
+      const btnRepeat = createVRButton(isEnglish ? 'REPEAT' : 'RIPETI', 'rgba(255, 255, 255, 0.25)', -0.46, 'restart');
+      const btnExitVR = createVRButton(isEnglish ? 'EXIT' : 'ESCI', 'rgba(16, 185, 129, 0.85)', 0.46, 'exit');
       vrCompletionPopupGroup.add(btnRepeat);
       vrCompletionPopupGroup.add(btnExitVR);
     }
@@ -3100,6 +3129,12 @@
 
       if (state.isCompleted && targetSec < TOTAL_DURATION_SEC) {
         state.isCompleted = false;
+        hasEndedFade = false;
+        if (fadeInterval) {
+          clearInterval(fadeInterval);
+          fadeInterval = null;
+        }
+        syncVolumes();
         hide2DCompletionPopup();
         hideVRCompletionPopup();
       }
@@ -3204,7 +3239,10 @@
     }
 
     function showVRCompletionPopup() {
-      if (vrCompletionPopupGroup) vrCompletionPopupGroup.visible = true;
+      if (vrCompletionPopupGroup) {
+        positionVRPopupInFrontOfCamera(vrCompletionPopupGroup, 2.4);
+        vrCompletionPopupGroup.visible = true;
+      }
     }
 
     function hideVRCompletionPopup() {
@@ -3224,6 +3262,11 @@
     function setVRMode(enable) {
       state.isVRMode = !!enable;
       if (state.isVRMode) {
+        hasAutoCenteredVR = false;
+        targetYaw = 0;
+        targetPitch = 0;
+        yawAngle = 0;
+        pitchAngle = 0;
         document.body.classList.add('vr-active');
         if (vrOverlay) vrOverlay.classList.add('active');
         if (vrReticleMesh) vrReticleMesh.visible = true;
@@ -3238,6 +3281,11 @@
         }
       } else {
         deviceOrientationEnabled = false;
+        targetYaw = 0;
+        targetPitch = 0;
+        yawAngle = 0;
+        pitchAngle = 0;
+        if (camera) camera.rotation.set(0, 0, 0, 'YXZ');
         document.body.classList.remove('vr-active');
         if (vrOverlay) vrOverlay.classList.remove('active');
         if (vrReticleMesh) vrReticleMesh.visible = false;
@@ -3261,13 +3309,15 @@
     }
 
     function updateGazeInteraction(deltaSec) {
-      if (!state.isVRMode || gazeInteractables.length === 0) {
+      if (!state.isVRMode || !vrCompletionPopupGroup || !vrCompletionPopupGroup.visible || gazeInteractables.length === 0) {
         setReticleProgress(0);
         currentGazeTarget = null;
         gazeDwellTimer = 0;
         return;
       }
 
+      if (cameraRig) cameraRig.updateMatrixWorld(true);
+      if (camera) camera.updateMatrixWorld(true);
       _raycaster.setFromCamera(_vZero, camera);
       const intersects = _raycaster.intersectObjects(gazeInteractables, false);
 
@@ -3337,7 +3387,7 @@
           orientationAlpha = e.alpha;
           orientationBeta = e.beta;
           orientationGamma = e.gamma;
-          if (!hasAutoCenteredVR && orientationAlpha !== 0) {
+          if (!hasAutoCenteredVR) {
             vrAlphaOffset = -orientationAlpha;
             hasAutoCenteredVR = true;
           }
@@ -3376,7 +3426,7 @@
       pitchAngle += (targetPitch - pitchAngle) * rotDamp;
 
       if (deviceOrientationEnabled && state.isVRMode) {
-        if (!hasAutoCenteredVR && orientationAlpha !== 0) {
+        if (!hasAutoCenteredVR && (Math.abs(orientationAlpha) > 0.01 || Math.abs(orientationBeta) > 0.01 || Math.abs(orientationGamma) > 0.01)) {
           vrAlphaOffset = -orientationAlpha;
           hasAutoCenteredVR = true;
         }
@@ -3707,8 +3757,8 @@
       },
       seek: function(timeSec) { seekExperience(timeSec); },
       setMuted: function(mute) {
-        state.voiceVolume = mute ? 0 : 0.95;
-        state.musicVolume = mute ? 0 : 0.32;
+        state.voiceVolume = mute ? 0 : 1.0;
+        state.musicVolume = mute ? 0 : 0.10;
         syncVolumes();
       },
       setVolume: function(voiceVol, musicVol) {
@@ -3722,6 +3772,10 @@
         orientationAlpha = Number(alpha) || 0;
         orientationBeta = Number(beta) || 0;
         orientationGamma = Number(gamma) || 0;
+        if (!hasAutoCenteredVR && (Math.abs(orientationAlpha) > 0.01 || Math.abs(orientationBeta) > 0.01 || Math.abs(orientationGamma) > 0.01)) {
+          vrAlphaOffset = -orientationAlpha;
+          hasAutoCenteredVR = true;
+        }
         updateCameraRotation();
       },
       setLookAngle: function(pitchRad, yawRad) {

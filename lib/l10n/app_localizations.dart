@@ -101,7 +101,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumTitle.
   ///
   /// In it, this message translates to:
-  /// **'Sblocca Guido Premium'**
+  /// **'Sblocca Raido Premium'**
   String get premiumTitle;
 
   /// No description provided for @premiumSubtitle.
@@ -173,7 +173,7 @@ abstract class AppLocalizations {
   /// No description provided for @splashTitle.
   ///
   /// In it, this message translates to:
-  /// **'GUIDO'**
+  /// **'RAIDO'**
   String get splashTitle;
 
   /// No description provided for @splashSubtitle.

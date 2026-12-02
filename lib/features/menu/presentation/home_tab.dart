@@ -5,8 +5,10 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/database/settings_provider.dart';
 import '../../../core/session/zen_session_dto.dart';
+import '../../../core/session/experience_duration_helper.dart';
 import '../../../core/services/daily_quotes_service.dart';
 import '../../meditation/meditation_feature.dart';
+import '../../vr_experiences/domain/vr_experience_type.dart';
 import '../../vr_safety/vr_safety_feature.dart';
 import '../../premium/premium_feature.dart';
 
@@ -18,6 +20,7 @@ class HomeTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final isDark = settings.isDarkTheme;
+    final isIt = settings.language == 0;
     final accentColor = AppColors.getActiveAccentColor(isDark);
     final textColor = AppColors.getTextColor(isDark);
     final subTextColor = AppColors.getSubTextColor(isDark);
@@ -51,7 +54,7 @@ class HomeTab extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        "Guido",
+                        "Raido",
                         style: GoogleFonts.playfairDisplay(
                           fontSize: 34,
                           fontWeight: FontWeight.w700,
@@ -69,7 +72,9 @@ class HomeTab extends ConsumerWidget {
 
               // 2. WELCOME HERO SECTION
               Text(
-                    "Benvenuto in Guido.\nRespira e inizia il tuo viaggio.",
+                    isIt
+                        ? "Benvenuto in Raido.\nRespira e inizia il tuo viaggio."
+                        : "Welcome to Raido.\nBreathe and begin your journey.",
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 21,
                       fontWeight: FontWeight.w600,
@@ -84,7 +89,9 @@ class HomeTab extends ConsumerWidget {
               const SizedBox(height: 8),
 
               Text(
-                    "Focus di oggi: Presenza",
+                    isIt
+                        ? "Focus di oggi: Presenza"
+                        : "Today's Focus: Presence",
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
@@ -100,6 +107,7 @@ class HomeTab extends ConsumerWidget {
               // PROMINENT CARD "IL RESPIRO DI OGGI"
               _buildDailyQuoteCard(
                 quote: dailyQuote,
+                isIt: isIt,
                 isDark: isDark,
                 accentColor: accentColor,
                 textColor: textColor,
@@ -162,7 +170,7 @@ class HomeTab extends ConsumerWidget {
 
               // 3. FEATURED MEDITATION TITLE
               Text(
-                    "Meditazioni consigliate",
+                    isIt ? "Meditazioni consigliate" : "Recommended Meditations",
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w800,
@@ -184,13 +192,18 @@ class HomeTab extends ConsumerWidget {
                         launchZenSession(
                           context: context,
                           ref: ref,
-                          title: "Meditazione del Mattino",
+                          title: isIt
+                              ? "Meditazione del Mattino"
+                              : "Morning Meditation",
                           voicePath:
                               'assets/audio/real/Meditazioni/Acqua/Meditazione del Mattino_Procedimento.m4a',
                           ambientPath:
                               'assets/audio/real/Meditazioni/Acqua/Musica Percorso Acqua - Meditazione MATTINO.m4a',
-                          sceneName: ZenScenes.waterMeditation,
-                          durationSeconds: 900.0,
+                          sceneName: ZenScenes.waterMeditationMorning,
+                          durationSeconds:
+                              ExperienceDurationHelper.durationSecondsFor(
+                            VrExperienceType.meditazioneMattinoAcqua,
+                          ),
                         );
                       },
                       child: Container(
@@ -233,7 +246,9 @@ class HomeTab extends ConsumerWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        "Meditazione del Mattino",
+                                        isIt
+                                            ? "Meditazione del Mattino"
+                                            : "Morning Meditation",
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.plusJakartaSans(
@@ -244,7 +259,10 @@ class HomeTab extends ConsumerWidget {
                                       ),
                                       const SizedBox(height: 1),
                                       Text(
-                                        "15 min",
+                                        ExperienceDurationHelper.formatMinutes(
+                                          VrExperienceType
+                                              .meditazioneMattinoAcqua,
+                                        ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.plusJakartaSans(
@@ -260,7 +278,9 @@ class HomeTab extends ConsumerWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        "Inizia la giornata con calma",
+                                        isIt
+                                            ? "Inizia la giornata con calma"
+                                            : "Start your day calmly",
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.plusJakartaSans(
@@ -272,7 +292,7 @@ class HomeTab extends ConsumerWidget {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        "Sabbia",
+                                        isIt ? "Sabbia" : "Sand",
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.plusJakartaSans(
@@ -307,10 +327,14 @@ class HomeTab extends ConsumerWidget {
                   Expanded(
                     child: _buildGridCard(
                       context: context,
-                      title: "Scopri",
+                      title: isIt ? "Scopri" : "Discover",
                       activity: "Focus",
-                      time: "15 min",
-                      desc: "Inizia il tuo cammino montano",
+                      time: ExperienceDurationHelper.formatMinutes(
+                        VrExperienceType.meditazioneGeneraleAcqua,
+                      ),
+                      desc: isIt
+                          ? "Inizia il tuo cammino montano"
+                          : "Begin your mountain path",
                       icon: Icons.landscape_outlined,
                       isDark: isDark,
                       accentColor: accentColor,
@@ -320,13 +344,18 @@ class HomeTab extends ConsumerWidget {
                         launchZenSession(
                           context: context,
                           ref: ref,
-                          title: "Concentrazione",
-                          voicePath:
-                              'assets/audio/real/Meditazioni/Acqua/Meditazione del Mattino_Procedimento.m4a',
-                          ambientPath:
-                              'assets/audio/real/Meditazioni/Acqua/Musica Percorso Acqua - Meditazione MATTINO.m4a',
-                          sceneName: ZenScenes.waterMeditation,
-                          durationSeconds: 900.0,
+                          title: isIt
+                              ? "Meditazione Generale"
+                              : "General Meditation",
+                          voicePath: isIt
+                              ? 'assets/audio/voci/it/meditazione_percorso_acqua_procedimento_it.m4a'
+                              : 'assets/audio/voci/en/meditazione_generale.m4a',
+                          ambientPath: 'assets/audio/ambient/musica_eterea.m4a',
+                          sceneName: ZenScenes.generalMeditation,
+                          durationSeconds:
+                              ExperienceDurationHelper.durationSecondsFor(
+                            VrExperienceType.meditazioneGeneraleAcqua,
+                          ),
                         );
                       },
                     ),
@@ -335,10 +364,14 @@ class HomeTab extends ConsumerWidget {
                   Expanded(
                     child: _buildGridCard(
                       context: context,
-                      title: "Consapevolezza",
-                      activity: "Riposo",
-                      time: "20 min",
-                      desc: "Respira nel momento presente",
+                      title: isIt ? "Consapevolezza" : "Mindfulness",
+                      activity: isIt ? "Riposo" : "Rest",
+                      time: ExperienceDurationHelper.formatMinutes(
+                        VrExperienceType.meditazionePomeriggioAcqua,
+                      ),
+                      desc: isIt
+                          ? "Respira nel momento presente"
+                          : "Breathe in the present moment",
                       icon: Icons.nature_people_outlined,
                       isDark: isDark,
                       accentColor: accentColor,
@@ -348,13 +381,18 @@ class HomeTab extends ConsumerWidget {
                         launchZenSession(
                           context: context,
                           ref: ref,
-                          title: "Riposo",
+                          title: isIt
+                              ? "Percorso Acqua (Pomeriggio)"
+                              : "Water Path (Afternoon)",
                           voicePath:
                               'assets/audio/real/Meditazioni/Acqua/Meditazione-del-Pomeriggio.m4a',
                           ambientPath:
                               'assets/audio/real/Meditazioni/Acqua/Musica Percorso Acqua - Meditazione POMERIGGIO.m4a',
-                          sceneName: ZenScenes.waterMeditation,
-                          durationSeconds: 1200.0,
+                          sceneName: ZenScenes.waterMeditationAfternoon,
+                          durationSeconds:
+                              ExperienceDurationHelper.durationSecondsFor(
+                            VrExperienceType.meditazionePomeriggioAcqua,
+                          ),
                         );
                       },
                     ),
@@ -367,28 +405,36 @@ class HomeTab extends ConsumerWidget {
               // 6. QUICK LIST SELECTIONS
               _buildListRow(
                 "Calm Mind",
-                "10 min",
+                ExperienceDurationHelper.formatMinutes(
+                  VrExperienceType.meditazioneGeneraleAcqua,
+                ),
                 isDark,
                 textColor,
                 subTextColor,
               ),
               _buildListRow(
                 "Stress Release",
-                "20 min",
+                ExperienceDurationHelper.formatMinutes(
+                  VrExperienceType.meditazionePomeriggioAcqua,
+                ),
                 isDark,
                 textColor,
                 subTextColor,
               ),
               _buildListRow(
                 "Deep Sleep",
-                "30 min",
+                ExperienceDurationHelper.formatMinutes(
+                  VrExperienceType.meditazioneSeraAcqua,
+                ),
                 isDark,
                 textColor,
                 subTextColor,
               ),
               _buildListRow(
                 "Present Awareness",
-                "15 min",
+                ExperienceDurationHelper.formatMinutes(
+                  VrExperienceType.meditazioneMattinoAcqua,
+                ),
                 isDark,
                 textColor,
                 subTextColor,
@@ -451,7 +497,7 @@ class HomeTab extends ConsumerWidget {
                               ), // Spacer per centrare il testo
                               Expanded(
                                 child: Text(
-                                  "Inizia Sessione",
+                                  isIt ? "Inizia Sessione" : "Begin Session",
                                   textAlign: TextAlign.center,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -659,6 +705,7 @@ class HomeTab extends ConsumerWidget {
 
   Widget _buildDailyQuoteCard({
     required DailyQuote quote,
+    required bool isIt,
     required bool isDark,
     required Color accentColor,
     required Color textColor,
@@ -688,7 +735,7 @@ class HomeTab extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  quote.subtitle ?? "IL RESPIRO DI OGGI",
+                  quote.subtitle ?? (isIt ? "IL RESPIRO DI OGGI" : "TODAY'S BREATH"),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.plusJakartaSans(
@@ -764,7 +811,10 @@ class HomeTab extends ConsumerWidget {
                     breathingAudioPath:
                         'assets/audio/real/Respirazioni/Acqua/Respirazione acqua.m4a',
                     sceneName: ZenScenes.waterBreathing,
-                    durationSeconds: 300.0,
+                    durationSeconds: ExperienceDurationHelper.durationSecondsFor(
+                      VrExperienceType.respirazioneAcqua,
+                      voiceSex: settings.voiceSex as int,
+                    ),
                   );
                 },
               ),
@@ -785,9 +835,15 @@ class HomeTab extends ConsumerWidget {
                     launchZenSession(
                       context: context,
                       ref: ref,
-                      title: isIt ? "Percorso Fuoco" : "Fire Path",
-                      sceneName: ZenScenes.fireMeditation,
-                      durationSeconds: 900.0,
+                      title: isIt ? "Respirazione Fuoco" : "Fire Breath",
+                      breathingAudioPath:
+                          'assets/audio/real/Respirazioni/Fuoco/percorso fuoco quadrato Esercizio fix tempo.m4a',
+                      sceneName: ZenScenes.fireBreathing,
+                      durationSeconds:
+                          ExperienceDurationHelper.durationSecondsFor(
+                        VrExperienceType.respirazioneFuoco,
+                      ),
+                      isPremium: true,
                     );
                   } else {
                     Navigator.of(context).push(
@@ -810,20 +866,32 @@ class HomeTab extends ConsumerWidget {
                 subtitle: isIt ? "Radicamento & Stabilità" : "Grounding & Stability",
                 icon: Icons.landscape_rounded,
                 iconColor: const Color(0xFF84CC16),
-                badgeText: isIt ? "Respiro FREE" : "Breath FREE",
+                badgeText: "PREMIUM",
                 isDark: isDark,
                 textColor: textColor,
                 subTextColor: subTextColor,
                 onTap: () {
-                  launchZenSession(
-                    context: context,
-                    ref: ref,
-                    title: isIt ? "Respirazione Terra" : "Earth Breath",
-                    breathingAudioPath:
-                        'assets/audio/real/Respirazioni/Terra/Respirazione terra.m4a',
-                    sceneName: ZenScenes.earthBreathing,
-                    durationSeconds: 300.0,
-                  );
+                  if (isUnlocked) {
+                    launchZenSession(
+                      context: context,
+                      ref: ref,
+                      title: isIt ? "Respirazione Terra" : "Earth Breath",
+                      breathingAudioPath:
+                          'assets/audio/real/Respirazioni/Terra/Respirazione terra.m4a',
+                      sceneName: ZenScenes.earthBreathing,
+                      durationSeconds:
+                          ExperienceDurationHelper.durationSecondsFor(
+                        VrExperienceType.respirazioneTerra,
+                      ),
+                      isPremium: true,
+                    );
+                  } else {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const PremiumPaywallView(),
+                      ),
+                    );
+                  }
                 },
               ),
             ),
@@ -834,26 +902,23 @@ class HomeTab extends ConsumerWidget {
                 subtitle: isIt ? "Leggerezza & Espansione" : "Lightness & Expansion",
                 icon: Icons.air_rounded,
                 iconColor: const Color(0xFF06B6D4),
-                badgeText: "PREMIUM",
+                badgeText: isIt ? "Respiro FREE" : "Breath FREE",
                 isDark: isDark,
                 textColor: textColor,
                 subTextColor: subTextColor,
                 onTap: () {
-                  if (isUnlocked) {
-                    launchZenSession(
-                      context: context,
-                      ref: ref,
-                      title: isIt ? "Percorso Aria" : "Air Path",
-                      sceneName: ZenScenes.airMeditation,
-                      durationSeconds: 900.0,
-                    );
-                  } else {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const PremiumPaywallView(),
-                      ),
-                    );
-                  }
+                  launchZenSession(
+                    context: context,
+                    ref: ref,
+                    title: isIt ? "Respirazione Aria" : "Air Breath",
+                    breathingAudioPath:
+                        'assets/audio/real/Respirazioni/Aria/Respirazione aria.m4a',
+                    sceneName: ZenScenes.airBreathing,
+                    durationSeconds: ExperienceDurationHelper.durationSecondsFor(
+                      VrExperienceType.respirazioneAria,
+                    ),
+                    isPremium: false,
+                  );
                 },
               ),
             ),

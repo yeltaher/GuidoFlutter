@@ -25,7 +25,7 @@ class VrHeadsetTutorialDialog extends ConsumerStatefulWidget {
 
   const VrHeadsetTutorialDialog({
     super.key,
-    this.videoId = '6B6k5zFp4hE',
+    this.videoId = 'xFZ1qjz0elw',
   });
 
   static Future<void> show(BuildContext context) =>

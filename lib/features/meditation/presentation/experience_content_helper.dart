@@ -7,6 +7,7 @@ class ExperienceContent extends Equatable {
   final String? procedure;
   final bool isBreathing;
   final String imageAssetPath;
+  final String? postureImageAssetPath;
 
   const ExperienceContent({
     required this.title,
@@ -15,10 +16,19 @@ class ExperienceContent extends Equatable {
     this.procedure,
     required this.isBreathing,
     this.imageAssetPath = 'assets/images/experiences/bg_meditazione_generale_acqua.jpg',
+    this.postureImageAssetPath,
   });
 
   @override
-  List<Object?> get props => [title, technique, description, procedure, isBreathing, imageAssetPath];
+  List<Object?> get props => [
+        title,
+        technique,
+        description,
+        procedure,
+        isBreathing,
+        imageAssetPath,
+        postureImageAssetPath,
+      ];
 }
 
 class ExperienceContentHelper {
@@ -53,6 +63,7 @@ class ExperienceContentHelper {
               : "Bring your right hand toward your nose, allowing the thumb to gently close your right nostril, while the ring finger and little finger close the left nostril, alternating as guided during the experience.\n\nThe index and middle fingers can remain folded, or you may rest their tips on your forehead between your eyebrows.\n\nTo follow the traditional technique, bend your right elbow bringing your hand to the nose, while your left hand rests on your knee, palm facing upward. Keep your spine comfortably straight.",
           isBreathing: true,
           imageAssetPath: 'assets/images/experiences/bg_respirazione_acqua.jpg',
+          postureImageAssetPath: 'assets/images/experiences/postura_respirazione_acqua.jpg',
         );
       }
 
@@ -71,6 +82,7 @@ class ExperienceContentHelper {
               : "You can begin to explore this type of breathing by lying down on your back, which allows you to better understand how the diaphragm works.\n\nBefore entering the experience, place one hand on your belly and the other on your chest. The goal is to raise the hand on your belly while the hand on your chest remains still.\n\nBegin gently, exhaling through your mouth until you feel comfortable using only your nostrils. In times of stress, exhale with a soft 'Ah' whisper to release pressure.",
           isBreathing: true,
           imageAssetPath: 'assets/images/experiences/bg_respirazione_aria.jpg',
+          postureImageAssetPath: 'assets/images/experiences/postura_respirazione_aria.jpg',
         );
       }
 
@@ -97,14 +109,14 @@ class ExperienceContentHelper {
         return ExperienceContent(
           title: isItalian ? "Respirazione Percorso Fuoco" : "Fire Path Breathing",
           technique: isItalian
-              ? "RESPIRAZIONE QUADRATA 4 – 4 – 4 – 4"
-              : "BOX BREATHING – 4–4–4–4",
+              ? "RESPIRAZIONE QUADRATA • 4s Inspira • 4s Trattieni • 4s Espira • 4s Trattieni"
+              : "BOX BREATHING • 4s Inhale • 4s Hold • 4s Exhale • 4s Hold",
           description: isItalian
-              ? "Il nome originario è Sama Vritti Pranayama ('stesso flusso'). Questo tipo di respirazione alleggerisce il flusso dei pensieri e favorisce la concentrazione, portando lucidità e chiarezza mentale.\n\nHa un'azione calmante sul sistema nervoso, regolarizza il battito cardiaco e la pressione arteriosa."
-              : "Originally Sama Vritti Pranayama ('equal flow'). Box breathing calms the mind and enhances mental clarity.\n\nIt calms the nervous system, helps balance heart rate and supports you in stressful moments.",
+              ? "Il nome originario è Sama Vritti Pranayama ('stesso flusso'). Questa respirazione quadrata segue la cadenza 4s Inspira • 4s Trattieni • 4s Espira • 4s Trattieni, alleggerendo il flusso dei pensieri e favorendo concentrazione e lucidità mentale.\n\nHa un'azione calmante sul sistema nervoso, regolarizza il battito cardiaco e la pressione arteriosa."
+              : "Originally Sama Vritti Pranayama ('equal flow'). This box breathing follows the exact cadence 4s Inhale • 4s Hold • 4s Exhale • 4s Hold, calming the mind and enhancing mental clarity.\n\nIt soothes the nervous system, helps balance heart rate, and supports you in stressful moments.",
           procedure: isItalian
-              ? "Mantieni la stessa durata per ogni fase (respirazione diaframmatica di pancia):\n\n1. Inspira per 4 secondi.\n2. Trattieni il respiro per 4 secondi.\n3. Espira per 4 secondi.\n4. Mantieni i polmoni vuoti per 4 secondi.\n\nPratica da seduto, in piedi o coricato seguendo il battito armonico del fuoco."
-              : "Keep each phase the same length using diaphragmatic belly breathing:\n\n1. Inhale for 4 seconds.\n2. Hold breath for 4 seconds.\n3. Exhale for 4 seconds.\n4. Hold lungs empty for 4 seconds.\n\nFollow the steady rhythm of the emerald flame.",
+              ? "Segui la cadenza 4s Inspira • 4s Trattieni • 4s Espira • 4s Trattieni (respirazione diaframmatica di pancia):\n\n1. 4s Inspira lentamente dal naso.\n2. 4s Trattieni il respiro a polmoni pieni.\n3. 4s Espira dolcemente.\n4. 4s Trattieni a polmoni vuoti.\n\nPratica da seduto, in piedi o coricato seguendo il battito armonico del fuoco."
+              : "Follow the cadence 4s Inhale • 4s Hold • 4s Exhale • 4s Hold using diaphragmatic belly breathing:\n\n1. 4s Inhale slowly through your nose.\n2. 4s Hold your breath.\n3. 4s Exhale gently.\n4. 4s Hold with empty lungs.\n\nFollow the steady rhythm of the emerald flame.",
           isBreathing: true,
           imageAssetPath: 'assets/images/experiences/bg_respirazione_fuoco.jpg',
         );
@@ -112,14 +124,19 @@ class ExperienceContentHelper {
     }
 
     // MEDITAZIONI (Senza procedura, solo testo introduttivo evocativo)
-    // Meditazione Mattino
-    if (t.contains('mattin') || t.contains('morn') || s.contains('mattin') || s.contains('morn')) {
+    // Meditazione Mattino (riconosce anche ZenScenes.waterMeditation = 'Meditazione acqua matt')
+    if (t.contains('matt') ||
+        t.contains('morn') ||
+        t.contains('alba') ||
+        t.contains('dawn') ||
+        s.contains('matt') ||
+        s.contains('morn')) {
       return ExperienceContent(
         title: isItalian ? "Meditazione del Mattino • Acqua" : "Morning Meditation • Water",
         technique: isItalian ? "RISVEGLIO E PRESENZA" : "AWAKENING & PRESENCE",
         description: isItalian
             ? "Inizia la tua giornata dedicando qualche minuto alla consapevolezza di te.\n\nPrendi contatto con la tua integrità e con la gioia di vivere nella presenza. La meditazione proposta, dedicata all’elemento acqua, ti aiuterà ad affrontare la giornata sentendoti più connesso con la vita, con la tua forza e luce interiori."
-            : "Start your day dedicating a few mindful moments to yourself.\n\nConnect with your inner alignment and the joy of living in the present. This water meditation helps you embrace your day feeling connected to life, vitality, and inner light.",
+            : "Begin your day by dedicating a few minutes to self-awareness. Connect with your integrity and with the joy of living in the present moment. This meditation, dedicated to the element of water, will help you face the day feeling more connected to life, to your inner strength, and to your inner light.",
         procedure: null,
         isBreathing: false,
         imageAssetPath: 'assets/images/experiences/bg_meditazione_mattino_acqua.jpg',
@@ -127,7 +144,11 @@ class ExperienceContentHelper {
     }
 
     // Meditazione Pomeriggio
-    if (t.contains('pomeriggio') || t.contains('afternoon') || s.contains('pomeriggio') || s.contains('afternoon')) {
+    if (t.contains('pomeriggio') ||
+        t.contains('afternoon') ||
+        s.contains('pomeriggio') ||
+        s.contains('afternoon') ||
+        s.endsWith('pom')) {
       return ExperienceContent(
         title: isItalian ? "Meditazione del Pomeriggio • Acqua" : "Afternoon Meditation • Water",
         technique: isItalian ? "CENTRATURA E RITROVO" : "CENTERING & RENEWAL",

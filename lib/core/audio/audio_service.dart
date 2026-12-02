@@ -32,6 +32,8 @@ class GuidoAudioService {
   bool _isVoiceMuted = false;
 
   bool _isStopped = false;
+  bool _isSessionConfigured = false;
+  Future<void>? _initFuture;
   int _voiceSessionId = 0;
   int _ambientSessionId = 0;
   int _effectsSessionId = 0;
@@ -42,22 +44,25 @@ class GuidoAudioService {
   bool get isStopped => _isStopped;
 
   GuidoAudioService() {
-    _voicePlayer = AudioPlayer();
-    _ambientPlayer = AudioPlayer();
-    _effectsPlayer = AudioPlayer();
+    _voicePlayer = AudioPlayer(handleAudioSessionActivation: false);
+    _ambientPlayer = AudioPlayer(handleAudioSessionActivation: false);
+    _effectsPlayer = AudioPlayer(handleAudioSessionActivation: false);
   }
 
   /// Inizializza la sessione audio a livello di sistema operativo
   /// per consentire la riproduzione in background a schermo spento e in modalità silenziosa.
-  Future<void> initSession() async {
+  Future<void> initSession() {
+    return _initFuture ??= _configureSessionInternal();
+  }
+
+  Future<void> _configureSessionInternal() async {
     try {
       final session = await AudioSession.instance;
       await session.configure(
         AudioSessionConfiguration(
           avAudioSessionCategory: AVAudioSessionCategory.playback,
           avAudioSessionCategoryOptions:
-              AVAudioSessionCategoryOptions.mixWithOthers |
-                  AVAudioSessionCategoryOptions.defaultToSpeaker,
+              AVAudioSessionCategoryOptions.mixWithOthers,
           avAudioSessionMode: AVAudioSessionMode.defaultMode,
           avAudioSessionRouteSharingPolicy:
               AVAudioSessionRouteSharingPolicy.defaultPolicy,
@@ -66,10 +71,12 @@ class GuidoAudioService {
             contentType: AndroidAudioContentType.music,
             usage: AndroidAudioUsage.media,
           ),
-          androidAudioFocusGainType: AndroidAudioFocusGainType.gain,
+          androidAudioFocusGainType:
+              AndroidAudioFocusGainType.gainTransientMayDuck,
           androidWillPauseWhenDucked: true,
         ),
       );
+      _isSessionConfigured = true;
 
       _interruptionSubscription?.cancel();
       _interruptionSubscription =
@@ -108,6 +115,7 @@ class GuidoAudioService {
         pauseAll();
       });
     } catch (e, st) {
+      _initFuture = null;
       AppLogger.error('Errore configurazione AudioSession', e, st);
     }
   }
@@ -172,6 +180,9 @@ class GuidoAudioService {
     final currentSession = ++_voiceSessionId;
     if (assetPath.trim().isEmpty) return;
     try {
+      if (!_isSessionConfigured) {
+        await initSession();
+      }
       final session = await AudioSession.instance;
       await session.setActive(true);
       final normalized = _normalizeAssetPath(assetPath);
@@ -197,6 +208,9 @@ class GuidoAudioService {
     final currentSession = ++_ambientSessionId;
     if (assetPath.trim().isEmpty) return;
     try {
+      if (!_isSessionConfigured) {
+        await initSession();
+      }
       final session = await AudioSession.instance;
       await session.setActive(true);
       final normalized = _normalizeAssetPath(assetPath);
@@ -223,6 +237,9 @@ class GuidoAudioService {
     final currentSession = ++_effectsSessionId;
     if (assetPath.trim().isEmpty) return;
     try {
+      if (!_isSessionConfigured) {
+        await initSession();
+      }
       final session = await AudioSession.instance;
       await session.setActive(true);
       final normalized = _normalizeAssetPath(assetPath);

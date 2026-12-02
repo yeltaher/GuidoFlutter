@@ -9,7 +9,10 @@ import '../../../core/database/settings_provider.dart';
 import '../../../core/database/repositories/user_repository.dart';
 import '../../../core/services/daily_quotes_service.dart';
 import '../../../core/session/zen_session_dto.dart';
+import '../../../core/session/experience_duration_helper.dart';
 import '../../meditation/meditation_feature.dart';
+import '../../vr_experiences/domain/vr_experience_type.dart';
+import '../../vr_safety/presentation/vr_headset_tutorial_dialog.dart';
 import 'widgets/coming_soon_dialog.dart';
 
 class HomeJapandiTab extends ConsumerStatefulWidget {
@@ -23,6 +26,58 @@ class HomeJapandiTab extends ConsumerStatefulWidget {
 class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
   // 0 = Tutti, 1 = Acqua, 2 = Fuoco, 3 = Terra, 4 = Aria
   int _selectedElementFilter = 0;
+
+  Map<String, String> _resolveHeroRecommendation(
+    dynamic prefs, {
+    required bool isIt,
+  }) {
+    final storedKey = prefs.getString("QuizRecommendedKey") as String?;
+    final storedTitle = prefs.getString("QuizRecommendedTitle") as String?;
+    final normalized = (storedKey ?? storedTitle ?? '').toLowerCase();
+
+    if (normalized == 'water' || normalized.contains('acqua')) {
+      return {
+        'title': isIt
+            ? 'Percorso Acqua (Consigliato)'
+            : 'Water Path (Recommended)',
+        'desc': isIt
+            ? 'Una meditazione fluida incentrata sullo scorrere dei pensieri per allentare tensioni mentali e ritrovare la tua calma interiore.'
+            : 'A flowing meditation centered on letting thoughts pass gently to ease mental tension and restore inner calm.',
+        'badge': isIt ? 'CALMA & RILASSAMENTO' : 'CALM & RELAXATION',
+      };
+    }
+    if (normalized == 'wind' ||
+        normalized.contains('vento') ||
+        normalized.contains('aria')) {
+      return {
+        'title': isIt
+            ? 'Respiro del Vento (Consigliato)'
+            : 'Wind Breath (Recommended)',
+        'desc': isIt
+            ? "Un ciclo respiratorio energizzante e focalizzato per spazzare via il rumore mentale e centrare l'attenzione sul presente."
+            : 'An energizing, focused breathing cycle to clear mental noise and anchor your attention in the present.',
+        'badge': isIt ? 'FOCUS & CHIAREZZA' : 'FOCUS & CLARITY',
+      };
+    }
+    if (normalized == 'nature' || normalized.contains('naturale')) {
+      return {
+        'title': isIt
+            ? 'Meditazione Naturale (Consigliato)'
+            : 'Nature Meditation (Recommended)',
+        'desc': isIt
+            ? 'Un percorso immersivo che unisce la respirazione lenta alla connessione mentale con i suoni organici della natura selvatica.'
+            : 'An immersive journey combining slow breathing with a mindful connection to organic sounds of nature.',
+        'badge': isIt ? 'RILASSAMENTO PROFONDO' : 'DEEP RELAXATION',
+      };
+    }
+    return {
+      'title': isIt ? "Il Respiro dell'Alba" : 'Dawn Breath',
+      'desc': isIt
+          ? 'Sintonizza il ritmo polmonare con la terra'
+          : 'Tune your breathing rhythm with the earth',
+      'badge': isIt ? 'RITUALE DEL GIORNO' : 'DAILY RITUAL',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,13 +94,10 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
     if (prefs == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    final heroTitle =
-        prefs.getString("QuizRecommendedTitle") ?? "Il Respiro dell'Alba";
-    final heroDesc =
-        prefs.getString("QuizRecommendedDesc") ??
-        "Sintonizza il ritmo polmonare con la terra";
-    final heroBadge =
-        prefs.getString("QuizRecommendedBadge") ?? "RITUALE DEL GIORNO";
+    final heroData = _resolveHeroRecommendation(prefs, isIt: isIt);
+    final heroTitle = heroData['title']!;
+    final heroDesc = heroData['desc']!;
+    final heroBadge = heroData['badge']!;
 
     final statsAsync = ref.watch(userStatsStreamProvider);
     final stats = statsAsync.valueOrNull;
@@ -114,7 +166,7 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
-                                    "Guido",
+                                    "Raido",
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.playfairDisplay(
@@ -166,7 +218,9 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                   const SizedBox(width: 6),
                                   Flexible(
                                     child: Text(
-                                      "ARIA LIBERA • 18°C",
+                                      isIt
+                                          ? "ARIA LIBERA • 18°C"
+                                          : "OPEN AIR • 18°C",
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: GoogleFonts.plusJakartaSans(
@@ -224,7 +278,7 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                           padding: const EdgeInsets.symmetric(horizontal: 24.0),
                           child: Semantics(
                             button: true,
-                            label: "Pacchetto Premium Guido",
+                            label: "Pacchetto Premium Raido",
                             child: GestureDetector(
                               onTap: () => context.push('/premium'),
                               child: Container(
@@ -279,11 +333,11 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                           Text(
                                             settings.isUnlocked
                                                 ? (isIt
-                                                    ? "GUIDO PREMIUM ATTIVO"
-                                                    : "GUIDO PREMIUM ACTIVE")
+                                                    ? "RAIDO PREMIUM ATTIVO"
+                                                    : "RAIDO PREMIUM ACTIVE")
                                                 : (isIt
-                                                    ? "SCOPRI GUIDO PREMIUM"
-                                                    : "DISCOVER GUIDO PREMIUM"),
+                                                    ? "SCOPRI RAIDO PREMIUM"
+                                                    : "DISCOVER RAIDO PREMIUM"),
                                             style: GoogleFonts.plusJakartaSans(
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w800,
@@ -320,6 +374,87 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                             ),
                           ),
                         ),
+                        const SizedBox(height: 10),
+
+                        // PILL / CARD ACCESSO RAPIDO TUTORIAL VISORE VR
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                          child: Semantics(
+                            button: true,
+                            label: isIt
+                                ? "Guida & Tutorial VR"
+                                : "VR Guide & Tutorial",
+                            child: GestureDetector(
+                              onTap: () => showVrHeadsetTutorialDialog(context),
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 11,
+                                ),
+                                decoration: AppColors.japandiCardDecoration(
+                                  isDark,
+                                  borderRadius: 18.0,
+                                  opacity: 0.55,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(7),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: accentColor.withValues(
+                                          alpha: isDark ? 0.16 : 0.2,
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        Icons.smart_display_rounded,
+                                        color: accentColor,
+                                        size: 17,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            isIt
+                                                ? "Guida & Tutorial VR"
+                                                : "VR Guide & Tutorial",
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 12.0,
+                                              fontWeight: FontWeight.w800,
+                                              color: textColor,
+                                            ),
+                                          ),
+                                          Text(
+                                            isIt
+                                                ? "Video guida YouTube e 4 consigli di sicurezza"
+                                                : "YouTube video guide & 4 safety tips",
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w500,
+                                              color: subTextColor,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.arrow_forward_ios_rounded,
+                                      size: 12,
+                                      color: accentColor,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 16),
 
                         // SEZIONE IN ALTO: PERCORSI CONSIGLIATI
@@ -346,7 +481,7 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                               const SizedBox(width: 8),
                               _buildFilterChip(
                                 context,
-                                "🎵 Suoni Zen",
+                                isIt ? "🎵 Suoni Zen" : "🎵 Zen Sounds",
                                 false,
                                 isDark,
                                 accentColor,
@@ -370,13 +505,18 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                 launchZenSession(
                                   context: context,
                                   ref: ref,
-                                  title: "Il Respiro dell'Alba",
+                                  title: isIt
+                                      ? "Meditazione del Mattino"
+                                      : "Morning Meditation",
                                   voicePath:
                                       'assets/audio/real/Meditazioni/Acqua/Meditazione del Mattino_Procedimento.m4a',
                                   ambientPath:
                                       'assets/audio/real/Meditazioni/Acqua/Musica Percorso Acqua - Meditazione MATTINO.m4a',
-                                  sceneName: ZenScenes.waterMeditation,
-                                  durationSeconds: 900.0,
+                                  sceneName: ZenScenes.waterMeditationMorning,
+                                  durationSeconds:
+                                      ExperienceDurationHelper.durationSecondsFor(
+                                    VrExperienceType.meditazioneMattinoAcqua,
+                                  ),
                                 );
                               },
                               child: Container(
@@ -481,7 +621,7 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                                   ),
                                                   const SizedBox(width: 6),
                                                   Text(
-                                                    "15 MIN • ACQUA",
+                                                    "${ExperienceDurationHelper.formatMinutes(VrExperienceType.meditazioneMattinoAcqua, uppercase: true)} • ${isIt ? 'ACQUA' : 'WATER'}",
                                                     style:
                                                         GoogleFonts.plusJakartaSans(
                                                       fontSize: 10.5,
@@ -545,10 +685,16 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                               _buildDeckCard(
                                 context: context,
                                 ref: ref,
-                                title: "Meditazione del Mattino",
-                                desc: "Risveglia i sensi dolcemente",
-                                time: "15 min",
-                                tag: "MATTINO",
+                                title: isIt
+                                    ? "Meditazione del Mattino"
+                                    : "Morning Meditation",
+                                desc: isIt
+                                    ? "Risveglia i sensi dolcemente"
+                                    : "Gently awaken your senses",
+                                time: ExperienceDurationHelper.formatMinutes(
+                                  VrExperienceType.meditazioneMattinoAcqua,
+                                ),
+                                tag: isIt ? "MATTINO" : "MORNING",
                                 isBreathing: false,
                                 voice:
                                     'assets/audio/real/Meditazioni/Acqua/Meditazione del Mattino_Procedimento.m4a',
@@ -558,39 +704,56 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                 accentColor: AppColors.successAccent,
                                 textColor: textColor,
                                 subTextColor: subTextColor,
-                                sceneName: ZenScenes.waterMeditation,
-                                durationSeconds: 900.0,
+                                sceneName: ZenScenes.waterMeditationMorning,
+                                durationSeconds:
+                                    ExperienceDurationHelper.durationSecondsFor(
+                                  VrExperienceType.meditazioneMattinoAcqua,
+                                ),
                                 isPremium: false,
                               ),
                               const SizedBox(width: 14),
                               _buildDeckCard(
                                 context: context,
                                 ref: ref,
-                                title: "Percorso Acqua",
-                                desc: "Lascia scorrere i pensieri",
-                                time: "15 min",
-                                tag: "FLUIDITÀ",
+                                title: isIt ? "Percorso Acqua" : "Water Path",
+                                desc: isIt
+                                    ? "Calma e chiarezza interiore"
+                                    : "Calm and inner clarity",
+                                time: ExperienceDurationHelper.formatMinutes(
+                                  VrExperienceType.meditazioneGeneraleAcqua,
+                                ),
+                                tag: isIt ? "FLUIDITÀ" : "FLOW",
                                 isBreathing: false,
-                                voice:
-                                    'assets/audio/real/Meditazioni/Acqua/Meditazione-del-Pomeriggio.m4a',
+                                voice: isIt
+                                    ? 'assets/audio/voci/it/meditazione_percorso_acqua_procedimento_it.m4a'
+                                    : 'assets/audio/voci/en/meditazione_generale.m4a',
                                 ambient:
-                                    'assets/audio/real/Meditazioni/Acqua/Musica Percorso Acqua - Meditazione POMERIGGIO.m4a',
+                                    'assets/audio/ambient/musica_eterea.m4a',
                                 isDark: isDark,
                                 accentColor: const Color(0xFF38BDF8),
                                 textColor: textColor,
                                 subTextColor: subTextColor,
-                                sceneName: ZenScenes.waterMeditation,
-                                durationSeconds: 900.0,
+                                sceneName: ZenScenes.generalMeditation,
+                                durationSeconds:
+                                    ExperienceDurationHelper.durationSecondsFor(
+                                  VrExperienceType.meditazioneGeneraleAcqua,
+                                ),
                                 isPremium: false,
                               ),
                               const SizedBox(width: 14),
                               _buildDeckCard(
                                 context: context,
                                 ref: ref,
-                                title: "Meditazione della Sera",
-                                desc: "Rilassa la mente per la notte",
-                                time: "25 min",
-                                tag: "SERA",
+                                title: isIt
+                                    ? "Meditazione della Sera"
+                                    : "Evening Meditation",
+                                desc: isIt
+                                    ? "Rilassa la mente per la notte"
+                                    : "Relax your mind for the night",
+                                time: ExperienceDurationHelper.formatMinutes(
+                                  VrExperienceType.meditazioneSeraAcqua,
+                                ),
+                                tag: isIt ? "SERA" : "EVENING",
                                 isBreathing: false,
                                 voice:
                                     'assets/audio/real/Meditazioni/Acqua/Meditazione-della-Sera.m4a',
@@ -601,17 +764,22 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                 textColor: textColor,
                                 subTextColor: subTextColor,
                                 sceneName: ZenScenes.waterMeditationEvening,
-                                durationSeconds: 1500.0,
+                                durationSeconds:
+                                    ExperienceDurationHelper.durationSecondsFor(
+                                  VrExperienceType.meditazioneSeraAcqua,
+                                ),
                                 isPremium: true,
                               ),
                               const SizedBox(width: 14),
                               _buildDeckCard(
                                 context: context,
                                 ref: ref,
-                                title: "Percorso Fuoco",
-                                desc: "Trasforma la tensione in forza",
+                                title: isIt ? "Percorso Fuoco" : "Fire Path",
+                                desc: isIt
+                                    ? "Trasforma la tensione in forza"
+                                    : "Transform tension into strength",
                                 time: "15 min",
-                                tag: "ENERGIA",
+                                tag: isIt ? "ENERGIA" : "ENERGY",
                                 isBreathing: false,
                                 voice: '',
                                 ambient: '',
@@ -627,10 +795,12 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                               _buildDeckCard(
                                 context: context,
                                 ref: ref,
-                                title: "Percorso Aria",
-                                desc: "Eleva la mente con leggerezza",
+                                title: isIt ? "Percorso Aria" : "Air Path",
+                                desc: isIt
+                                    ? "Eleva la mente con leggerezza"
+                                    : "Elevate your mind with lightness",
                                 time: "15 min",
-                                tag: "ESPANSIONE",
+                                tag: isIt ? "ESPANSIONE" : "EXPANSION",
                                 isBreathing: false,
                                 voice: '',
                                 ambient: '',
@@ -646,10 +816,12 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                               _buildDeckCard(
                                 context: context,
                                 ref: ref,
-                                title: "Percorso Terra",
-                                desc: "Radicamento e stabilità",
+                                title: isIt ? "Percorso Terra" : "Earth Path",
+                                desc: isIt
+                                    ? "Radicamento e stabilità"
+                                    : "Grounding and stability",
                                 time: "20 min",
-                                tag: "STABILITÀ",
+                                tag: isIt ? "STABILITÀ" : "STABILITY",
                                 isBreathing: false,
                                 voice: '',
                                 ambient: '',
@@ -795,7 +967,11 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                   desc: isIt
                                       ? "Respira seguendo il flusso delle onde per ritrovare equilibrio e quiete interiore."
                                       : "Breathe with the gentle wave rhythm to restore inner balance.",
-                                  duration: "5 MIN",
+                                  duration: ExperienceDurationHelper.formatMinutes(
+                                    VrExperienceType.respirazioneAcqua,
+                                    voiceSex: settings.voiceSex,
+                                    uppercase: true,
+                                  ),
                                   isBreathing: true,
                                   elementColor: const Color(0xFF38BDF8),
                                   isPremium: false,
@@ -803,11 +979,17 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                     launchZenSession(
                                       context: context,
                                       ref: ref,
-                                      title: "Respirazione Acqua",
+                                      title: isIt
+                                          ? "Respirazione Acqua"
+                                          : "Water Breathing",
                                       breathingAudioPath:
                                           'assets/audio/real/Respirazioni/Acqua/Respirazione acqua.m4a',
                                       sceneName: ZenScenes.waterBreathing,
-                                      durationSeconds: 300.0,
+                                      durationSeconds:
+                                          ExperienceDurationHelper.durationSecondsFor(
+                                        VrExperienceType.respirazioneAcqua,
+                                        voiceSex: settings.voiceSex,
+                                      ),
                                       isPremium: false,
                                     );
                                   },
@@ -826,7 +1008,10 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                   desc: isIt
                                       ? "Consapevolezza e rilassamento aperto nello spazio panoramico zen."
                                       : "Open awareness and relaxation in the panoramic zen space.",
-                                  duration: "10 MIN",
+                                  duration: ExperienceDurationHelper.formatMinutes(
+                                    VrExperienceType.meditazioneGeneraleAcqua,
+                                    uppercase: true,
+                                  ),
                                   isBreathing: false,
                                   elementColor: const Color(0xFF38BDF8),
                                   isPremium: false,
@@ -834,13 +1019,19 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                     launchZenSession(
                                       context: context,
                                       ref: ref,
-                                      title: "Meditazione Generale",
-                                      voicePath:
-                                          'assets/audio/voci/it/meditazione_percorso_acqua_procedimento_it.m4a',
+                                      title: isIt
+                                          ? "Meditazione Generale"
+                                          : "General Meditation",
+                                      voicePath: isIt
+                                          ? 'assets/audio/voci/it/meditazione_percorso_acqua_procedimento_it.m4a'
+                                          : 'assets/audio/voci/en/meditazione_generale.m4a',
                                       ambientPath:
                                           'assets/audio/ambient/musica_eterea.m4a',
                                       sceneName: ZenScenes.generalMeditation,
-                                      durationSeconds: 600.0,
+                                      durationSeconds:
+                                          ExperienceDurationHelper.durationSecondsFor(
+                                        VrExperienceType.meditazioneGeneraleAcqua,
+                                      ),
                                       isPremium: false,
                                     );
                                   },
@@ -859,7 +1050,10 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                   desc: isIt
                                       ? "Risveglia i tuoi sensi dolcemente con la luce limpida del mattino."
                                       : "Gently awaken your senses with the soft morning light.",
-                                  duration: "15 MIN",
+                                  duration: ExperienceDurationHelper.formatMinutes(
+                                    VrExperienceType.meditazioneMattinoAcqua,
+                                    uppercase: true,
+                                  ),
                                   isBreathing: false,
                                   elementColor: const Color(0xFF38BDF8),
                                   isPremium: true,
@@ -867,13 +1061,18 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                     launchZenSession(
                                       context: context,
                                       ref: ref,
-                                      title: "Percorso Acqua (Mattina)",
+                                      title: isIt
+                                          ? "Percorso Acqua (Mattina)"
+                                          : "Water Path (Morning)",
                                       voicePath:
                                           'assets/audio/real/Meditazioni/Acqua/Meditazione del Mattino_Procedimento.m4a',
                                       ambientPath:
                                           'assets/audio/real/Meditazioni/Acqua/Musica Percorso Acqua - Meditazione MATTINO.m4a',
-                                      sceneName: ZenScenes.waterMeditation,
-                                      durationSeconds: 900.0,
+                                      sceneName: ZenScenes.waterMeditationMorning,
+                                      durationSeconds:
+                                          ExperienceDurationHelper.durationSecondsFor(
+                                        VrExperienceType.meditazioneMattinoAcqua,
+                                      ),
                                       isPremium: true,
                                     );
                                   },
@@ -892,7 +1091,10 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                   desc: isIt
                                       ? "Lascia scorrere le tensioni per rigenerarti a metà giornata."
                                       : "Let tensions wash away to refresh your focus mid-day.",
-                                  duration: "15 MIN",
+                                  duration: ExperienceDurationHelper.formatMinutes(
+                                    VrExperienceType.meditazionePomeriggioAcqua,
+                                    uppercase: true,
+                                  ),
                                   isBreathing: false,
                                   elementColor: const Color(0xFF38BDF8),
                                   isPremium: true,
@@ -900,14 +1102,20 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                     launchZenSession(
                                       context: context,
                                       ref: ref,
-                                      title: "Percorso Acqua (Pomeriggio)",
+                                      title: isIt
+                                          ? "Percorso Acqua (Pomeriggio)"
+                                          : "Water Path (Afternoon)",
                                       voicePath:
                                           'assets/audio/real/Meditazioni/Acqua/Meditazione-del-Pomeriggio.m4a',
                                       ambientPath:
                                           'assets/audio/real/Meditazioni/Acqua/Musica Percorso Acqua - Meditazione POMERIGGIO.m4a',
                                       sceneName:
                                           ZenScenes.waterMeditationAfternoon,
-                                      durationSeconds: 900.0,
+                                      durationSeconds:
+                                          ExperienceDurationHelper.durationSecondsFor(
+                                        VrExperienceType
+                                            .meditazionePomeriggioAcqua,
+                                      ),
                                       isPremium: true,
                                     );
                                   },
@@ -926,7 +1134,10 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                   desc: isIt
                                       ? "Culla la mente per prepararti a un riposo notturno sereno e profondo."
                                       : "Soothe your mind to transition smoothly into restful sleep.",
-                                  duration: "25 MIN",
+                                  duration: ExperienceDurationHelper.formatMinutes(
+                                    VrExperienceType.meditazioneSeraAcqua,
+                                    uppercase: true,
+                                  ),
                                   isBreathing: false,
                                   elementColor: const Color(0xFF38BDF8),
                                   isPremium: true,
@@ -934,14 +1145,19 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                     launchZenSession(
                                       context: context,
                                       ref: ref,
-                                      title: "Percorso Acqua (Sera)",
+                                      title: isIt
+                                          ? "Percorso Acqua (Sera)"
+                                          : "Water Path (Evening)",
                                       voicePath:
                                           'assets/audio/real/Meditazioni/Acqua/Meditazione-della-Sera.m4a',
                                       ambientPath:
                                           'assets/audio/real/Meditazioni/Acqua/Musica Percorso Acqua - Meditazione SERA.m4a',
                                       sceneName:
                                           ZenScenes.waterMeditationEvening,
-                                      durationSeconds: 1500.0,
+                                      durationSeconds:
+                                          ExperienceDurationHelper.durationSecondsFor(
+                                        VrExperienceType.meditazioneSeraAcqua,
+                                      ),
                                       isPremium: true,
                                     );
                                   },
@@ -985,7 +1201,10 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                   desc: isIt
                                       ? "Box Breathing a 4 tempi per riscaldare il corpo e accendere la concentrazione."
                                       : "4-phase box breathing to warm the body and sharpen alertness.",
-                                  duration: "5 MIN",
+                                  duration: ExperienceDurationHelper.formatMinutes(
+                                    VrExperienceType.respirazioneFuoco,
+                                    uppercase: true,
+                                  ),
                                   isBreathing: true,
                                   elementColor: const Color(0xFFF97316),
                                   isPremium: true,
@@ -993,9 +1212,16 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                     launchZenSession(
                                       context: context,
                                       ref: ref,
-                                      title: "Respirazione Fuoco",
-                                      sceneName: ZenScenes.fireMeditation,
-                                      durationSeconds: 300.0,
+                                      title: isIt
+                                          ? "Respirazione Fuoco"
+                                          : "Fire Breathing",
+                                      breathingAudioPath:
+                                          'assets/audio/real/Respirazioni/Fuoco/percorso fuoco quadrato Esercizio fix tempo.m4a',
+                                      sceneName: ZenScenes.fireBreathing,
+                                      durationSeconds:
+                                          ExperienceDurationHelper.durationSecondsFor(
+                                        VrExperienceType.respirazioneFuoco,
+                                      ),
                                       isPremium: true,
                                     );
                                   },
@@ -1074,7 +1300,10 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                   desc: isIt
                                       ? "Ritmo polmonare profondo a 432 Hz per ancorare mente e corpo alla gravità."
                                       : "Deep 432 Hz grounding breath to center body and mind firmly.",
-                                  duration: "5 MIN",
+                                  duration: ExperienceDurationHelper.formatMinutes(
+                                    VrExperienceType.respirazioneTerra,
+                                    uppercase: true,
+                                  ),
                                   isBreathing: true,
                                   elementColor: const Color(0xFF84CC16),
                                   isPremium: true,
@@ -1082,9 +1311,16 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                     launchZenSession(
                                       context: context,
                                       ref: ref,
-                                      title: "Respirazione Terra",
-                                      sceneName: ZenScenes.earthMeditation,
-                                      durationSeconds: 300.0,
+                                      title: isIt
+                                          ? "Respirazione Terra"
+                                          : "Earth Breathing",
+                                      breathingAudioPath:
+                                          'assets/audio/real/Respirazioni/Terra/Respirazione terra.m4a',
+                                      sceneName: ZenScenes.earthBreathing,
+                                      durationSeconds:
+                                          ExperienceDurationHelper.durationSecondsFor(
+                                        VrExperienceType.respirazioneTerra,
+                                      ),
                                       isPremium: true,
                                     );
                                   },
@@ -1153,7 +1389,7 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                 const EdgeInsets.symmetric(horizontal: 24.0),
                             child: Column(
                               children: [
-                                // Respirazione Aria (Badge Premium)
+                                // Respirazione Aria (FREE)
                                 _buildElementPathCard(
                                   context: context,
                                   ref: ref,
@@ -1163,18 +1399,28 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                   desc: isIt
                                       ? "Coerenza cardiaca guidata con la mongolfiera zen per liberare il respiro."
                                       : "Guided heart coherence to elevate breath and clear tension.",
-                                  duration: "5 MIN",
+                                  duration: ExperienceDurationHelper.formatMinutes(
+                                    VrExperienceType.respirazioneAria,
+                                    uppercase: true,
+                                  ),
                                   isBreathing: true,
                                   elementColor: const Color(0xFF06B6D4),
-                                  isPremium: true,
+                                  isPremium: false,
                                   onTap: () {
                                     launchZenSession(
                                       context: context,
                                       ref: ref,
-                                      title: "Respirazione Aria",
-                                      sceneName: ZenScenes.airMeditation,
-                                      durationSeconds: 300.0,
-                                      isPremium: true,
+                                      title: isIt
+                                          ? "Respirazione Aria"
+                                          : "Air Breathing",
+                                      breathingAudioPath:
+                                          'assets/audio/real/Respirazioni/Aria/Respirazione aria.m4a',
+                                      sceneName: ZenScenes.airBreathing,
+                                      durationSeconds:
+                                          ExperienceDurationHelper.durationSecondsFor(
+                                        VrExperienceType.respirazioneAria,
+                                      ),
+                                      isPremium: false,
                                     );
                                   },
                                   isDark: isDark,
@@ -1466,10 +1712,13 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
     // Regola icone congrue per tipologia:
     // Meditazione -> omino zen che medita (Icons.self_improvement_rounded)
     // Respirazione -> soffio/vento (Icons.air_rounded)
+    final isIt = settings.language == 0;
     final typeIcon = isBreathing
         ? Icons.air_rounded
         : Icons.self_improvement_rounded;
-    final typeLabel = isBreathing ? "RESPIRAZIONE" : "MEDITAZIONE";
+    final typeLabel = isBreathing
+        ? (isIt ? "RESPIRAZIONE" : "BREATHWORK")
+        : (isIt ? "MEDITAZIONE" : "MEDITATION");
 
     return Semantics(
       button: true,
@@ -1639,7 +1888,9 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                 ],
                                 Flexible(
                                   child: Text(
-                                    isPremium ? "PREMIUM" : "GRATIS",
+                                    isPremium
+                                        ? "PREMIUM"
+                                        : (isIt ? "GRATIS" : "FREE"),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.plusJakartaSans(

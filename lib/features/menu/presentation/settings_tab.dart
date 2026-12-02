@@ -35,6 +35,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     final settingsNotifier = ref.read(settingsProvider.notifier);
 
     final isDark = settings.isDarkTheme;
+    final isIt = settings.language == 0;
     final textColor = AppColors.getTextColor(isDark);
     final accentColor = AppColors.getActiveAccentColor(isDark);
     final subColor = AppColors.getSubTextColor(isDark);
@@ -58,7 +59,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24.0),
                     child: Text(
-                      "IMPOSTAZIONI ZEN",
+                      isIt ? "IMPOSTAZIONI ZEN" : "ZEN SETTINGS",
                       style: GoogleFonts.playfairDisplay(
                         fontSize: 32.0,
                         fontWeight: FontWeight.w700,
@@ -99,7 +100,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                                   children: [
                                     // 1. VOLUME MUSICA (SLIDER)
                                     _buildVolumeSlider(
-                                      title: "VOLUME MUSICA",
+                                      title: isIt ? "VOLUME MUSICA" : "MUSIC VOLUME",
                                       value: settings.musicVolume,
                                       onChanged: (val) => settingsNotifier
                                           .changeMusicVolume(val),
@@ -111,7 +112,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
 
                                     // 2. VOLUME EFFETTI (SLIDER)
                                     _buildVolumeSlider(
-                                      title: "VOLUME EFFETTI",
+                                      title: isIt ? "VOLUME EFFETTI" : "EFFECTS VOLUME",
                                       value: settings.effectsVolume,
                                       onChanged: (val) => settingsNotifier
                                           .changeEffectsVolume(val),
@@ -123,7 +124,9 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
 
                                     // 3. VOLUME VOCE (SLIDER + MUTE)
                                     _buildVoiceVolumeSlider(
-                                      title: "VOLUME VOCE GUIDA",
+                                      title: isIt
+                                          ? "VOLUME VOCE GUIDA"
+                                          : "GUIDE VOICE VOLUME",
                                       value: settings.voiceVolume,
                                       isMuted: settings.isVoiceMuted,
                                       onChanged: (val) => settingsNotifier
@@ -146,9 +149,11 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
 
                                     // 4. VOCE GUIDA (GENDER TOGGLE)
                                     _buildToggleSetting(
-                                      title: "GENERE VOCE GUIDA",
-                                      option1: "MASCHILE",
-                                      option2: "FEMMINILE",
+                                      title: isIt
+                                          ? "GENERE VOCE GUIDA"
+                                          : "GUIDE VOICE GENDER",
+                                      option1: isIt ? "MASCHILE" : "MALE",
+                                      option2: isIt ? "FEMMINILE" : "FEMALE",
                                       isOption1Selected: settings.voiceSex == 0,
                                       onOption1Tap: () =>
                                           settingsNotifier.changeVoiceSex(0),
@@ -160,7 +165,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
 
                                     // 4b. LINGUA APPLICAZIONE (ITALIANO / ENGLISH)
                                     _buildToggleSetting(
-                                      title: settings.language == 0
+                                      title: isIt
                                           ? "LINGUA APPLICAZIONE"
                                           : "APP LANGUAGE",
                                       option1: "ITALIANO",
@@ -180,9 +185,11 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
 
                                     // 5. TEMA APPLICAZIONE (THEME TOGGLE)
                                     _buildToggleSetting(
-                                      title: "TEMA GIORNO / NOTTE",
-                                      option1: "GIORNO",
-                                      option2: "NOTTE",
+                                      title: isIt
+                                          ? "TEMA GIORNO / NOTTE"
+                                          : "DAY / NIGHT THEME",
+                                      option1: isIt ? "GIORNO" : "DAY",
+                                      option2: isIt ? "NOTTE" : "NIGHT",
                                       isOption1Selected: !settings.isDarkTheme,
                                       onOption1Tap: () => settingsNotifier
                                           .toggleDarkTheme(false),
@@ -220,6 +227,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                                       accentColor: accentColor,
                                       subTextColor: subColor,
                                       isCalibrated: settings.vrCalibrated,
+                                      isItalian: isIt,
                                       onCalibrateTap: () {
                                         Navigator.of(context).push(
                                           MaterialPageRoute(
@@ -244,7 +252,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                                       isDark: isDark,
                                       accentColor: accentColor,
                                       subTextColor: subColor,
-                                      isItalian: settings.language == 0,
+                                      isItalian: isIt,
                                       onTutorialTap: () => showVrHeadsetTutorialDialog(context),
                                     ),
 
@@ -262,6 +270,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                                       subTextColor: subColor,
                                       textColor: textColor,
                                       isUnlocked: settings.isUnlocked,
+                                      isItalian: isIt,
                                       onToggle: (val) {
                                         settingsNotifier.togglePremiumSimulation(val);
                                         HapticFeedback.mediumImpact();
@@ -280,6 +289,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                             context,
                             settings.isUnlocked,
                             isDark,
+                            isIt,
                           ),
                           const SizedBox(height: 30),
                         ],
@@ -692,13 +702,16 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     required Color accentColor,
     required Color subTextColor,
     required bool isCalibrated,
+    required bool isItalian,
     required VoidCallback onCalibrateTap,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          "CALIBRAZIONE GIROSCOPIO VR",
+          isItalian
+              ? "CALIBRAZIONE GIROSCOPIO VR"
+              : "VR GYROSCOPE CALIBRATION",
           style: GoogleFonts.plusJakartaSans(
             fontSize: 12,
             fontWeight: FontWeight.w800,
@@ -735,7 +748,9 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    isCalibrated ? "Calibrato ✓" : "Non calibrato ✗",
+                    isCalibrated
+                        ? (isItalian ? "Calibrato ✓" : "Calibrated ✓")
+                        : (isItalian ? "Non calibrato ✗" : "Not calibrated ✗"),
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
@@ -761,7 +776,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      "CALIBRA",
+                      isItalian ? "CALIBRA" : "CALIBRATE",
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 11.0,
                         fontWeight: FontWeight.w800,
@@ -785,6 +800,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     required Color subTextColor,
     required Color textColor,
     required bool isUnlocked,
+    required bool isItalian,
     required ValueChanged<bool> onToggle,
   }) {
     return Container(
@@ -820,7 +836,9 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "SIMULATORE PACCHETTO PREMIUM",
+                        isItalian
+                            ? "SIMULATORE PACCHETTO PREMIUM"
+                            : "PREMIUM PACKAGE SIMULATOR",
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
@@ -831,8 +849,12 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                       const SizedBox(height: 2),
                       Text(
                         isUnlocked
-                            ? "Tutte le esperienze sbloccate (Test Mode ATTIVO)"
-                            : "Esperienze bloccate (Test Mode DISATTIVO)",
+                            ? (isItalian
+                                ? "Tutte le esperienze sbloccate (Test Mode ATTIVO)"
+                                : "All experiences unlocked (Test Mode ON)")
+                            : (isItalian
+                                ? "Esperienze bloccate (Test Mode DISATTIVO)"
+                                : "Experiences locked (Test Mode OFF)"),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w500,
@@ -859,13 +881,18 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     BuildContext context,
     bool isUnlocked,
     bool isDark,
+    bool isItalian,
   ) {
     return Column(
       children: [
         _buildActionBtn(
           label: isUnlocked
-              ? "PACCHETTI PREMIUM (ATTIVO)"
-              : "PACCHETTI PREMIUM / SBLOCCA",
+              ? (isItalian
+                  ? "PACCHETTI PREMIUM (ATTIVO)"
+                  : "PREMIUM PACKAGES (ACTIVE)")
+              : (isItalian
+                  ? "PACCHETTI PREMIUM / SBLOCCA"
+                  : "PREMIUM PACKAGES / UNLOCK"),
           onTap: () {
             context.push('/premium');
           },
@@ -875,7 +902,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
         ),
         const SizedBox(height: 12),
         _buildActionBtn(
-          label: "VISITA SITO WEB",
+          label: isItalian ? "VISITA SITO WEB" : "VISIT WEBSITE",
           onTap: _openUrl,
           isDark: isDark,
           accentColor: AppColors.getSubTextColor(isDark).withValues(alpha: 0.5),

@@ -136,7 +136,7 @@ class _PremiumPaywallViewState extends ConsumerState<PremiumPaywallView> {
 
                         // Titolo
                         Text(
-                              loc?.premiumTitle ?? 'Sblocca Guido Premium',
+                              loc?.premiumTitle ?? 'Sblocca Raido Premium',
                               textAlign: TextAlign.center,
                               style: Theme.of(context).textTheme.headlineLarge
                                   ?.copyWith(

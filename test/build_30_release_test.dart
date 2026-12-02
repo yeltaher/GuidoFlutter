@@ -103,7 +103,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Sblocca Guido Premium'), findsOneWidget);
+      expect(find.text('Sblocca Raido Premium'), findsOneWidget);
       expect(find.text('1 Mese'), findsOneWidget);
       expect(find.text('1 Anno'), findsOneWidget);
       expect(find.text('A Vita'), findsOneWidget);

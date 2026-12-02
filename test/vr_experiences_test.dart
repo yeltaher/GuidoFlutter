@@ -1838,14 +1838,14 @@ void main() {
       expect(vrScreen.contains("navigator.wakeLock.request('screen')"), isTrue);
     });
 
-    testWidgets('WolfCartoonWidget renders Nordic/Arctic Wolf across all 5 WolfPose states without error', (tester) async {
-      for (final pose in WolfPose.values) {
+    testWidgets('RaidoRuneWidget renders Raido Rune across all 5 RaidoRuneStage states without error', (tester) async {
+      for (final stage in RaidoRuneStage.values) {
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
               body: Center(
-                child: WolfCartoonWidget(
-                  pose: pose,
+                child: RaidoRuneWidget(
+                  stage: stage,
                   accentColor: const Color(0xFF06B6D4),
                   isDark: true,
                 ),
@@ -1853,9 +1853,11 @@ void main() {
             ),
           ),
         );
-        await tester.pump();
-        expect(find.byType(WolfCartoonWidget), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byType(RaidoRuneWidget), findsOneWidget);
       }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
     });
 
     test('All 8 WebXR templates suppress gyroscope camera rotation when isVRMode is false', () {
@@ -2122,15 +2124,15 @@ void main() {
       );
 
       final state = container.read(settingsProvider);
-      expect(state.voiceSex, 1, reason: 'Default voiceSex must be 1 (Michela / Femminile)');
+      expect(state.voiceSex, 1, reason: 'Default voiceSex must be 1 (Femminile)');
 
       final notifier = container.read(settingsProvider.notifier);
       await notifier.changeVoiceSex(0);
-      expect(container.read(settingsProvider).voiceSex, 0, reason: 'voiceSex must switch to 0 (Luigi / Maschile)');
+      expect(container.read(settingsProvider).voiceSex, 0, reason: 'voiceSex must switch to 0 (Maschile)');
       expect(prefs.getInt('VoiceSex'), 0);
 
       await notifier.changeVoiceSex(1);
-      expect(container.read(settingsProvider).voiceSex, 1, reason: 'voiceSex must switch to 1 (Michela / Femminile)');
+      expect(container.read(settingsProvider).voiceSex, 1, reason: 'voiceSex must switch to 1 (Femminile)');
       expect(prefs.getInt('VoiceSex'), 1);
     });
   });

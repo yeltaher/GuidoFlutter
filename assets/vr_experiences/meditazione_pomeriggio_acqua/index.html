@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Guido VR - Meditazione del Pomeriggio (Elemento Acqua • 432 Hz)</title>
+  <title>Raido VR - Meditazione del Pomeriggio (Elemento Acqua • 432 Hz)</title>
   
   <style>
     :root {
@@ -213,30 +213,32 @@
       transform: scale(1.03);
     }
 
-    /* Subtitle Container - Clean Floating Ethereal Text */
+    /* Subtitle Container - Discreet bottom safe-area pill */
     .subtitle-container {
       position: absolute;
-      bottom: 22%;
+      bottom: max(20px, env(safe-area-inset-bottom, 20px));
       left: 0;
       right: 0;
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 0 24px;
+      padding: 0;
       pointer-events: none;
       z-index: 15;
     }
 
+    body.vr-active .subtitle-container {
+      display: none !important;
+    }
+
     .subtitle-box {
-      max-width: 840px;
-      background: transparent !important;
-      border: none !important;
-      border-radius: 0 !important;
-      padding: 0 !important;
+      max-width: 82%;
+      background: rgba(10, 12, 16, 0.42);
+      border: none;
+      border-radius: 12px;
+      padding: 6px 14px;
       text-align: center;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-      box-shadow: none !important;
+      box-shadow: none;
       opacity: 0;
       transition: opacity 0.35s ease;
       pointer-events: none;
@@ -248,12 +250,18 @@
 
     .subtitle-text {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      font-size: 16px;
-      line-height: 1.5;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.98);
-      letter-spacing: 0.8px;
-      text-shadow: 0 0 16px rgba(56, 189, 248, 0.65), 0 2px 10px rgba(0, 0, 0, 0.95);
+      font-size: 14px;
+      line-height: 1.4;
+      font-weight: 500;
+      color: #ffffff;
+      letter-spacing: 0.2px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+
+    @media (min-width: 768px) {
+      .subtitle-text {
+        font-size: 15px;
+      }
     }
 
     /* Bottom Dock Bar (Hidden: controlled by Flutter native HUD) */
@@ -696,7 +704,7 @@
     <header class="header-bar">
       <div class="title-group">
         <div class="app-title">
-          Guido VR
+          Raido VR
           <span class="badge">432 Hz</span>
           <span class="badge">Pomeriggio • Acqua</span>
         </div>
@@ -900,8 +908,8 @@
     const urlParams = new URLSearchParams(window.location.search);
     const voiceParam = (urlParams.get('voice') || '').toLowerCase();
     const langParam = (urlParams.get('lang') || '').toLowerCase();
+    const isEnglish = (langParam === 'en' || voiceParam.startsWith('en'));
     if (audioVoice) {
-      const isEnglish = (langParam === 'en' || voiceParam.startsWith('en'));
       let voiceSrc = 'audio/voice_it.mp3';
       if (isEnglish) {
         voiceSrc = (voiceParam === 'en_m' || voiceParam === 'm') ? 'audio/voice_en_m.mp3' : 'audio/voice_en_f.mp3';
@@ -1207,6 +1215,7 @@
     let vfxBreathsParticleGroup, vfxBreathsPoints;
     let vfxDragonNjordGroup, vfxDragonSpline, vfxDragonRibbonMesh, vfxDragonCurtainMesh, vfxDragonMotes;
     let vfxWarmReawakeningDome;
+    let vfxSolarPollenPoints, vfxAlpineMistGroup;
 
     // Billboard Subtitle Rig
     let billboardMesh, billboardCanvas, billboardContext, billboardTexture;
@@ -1986,7 +1995,8 @@
             float broadGlitter = pow(NdotH, 16.0) * 0.65;
             float medGlitter = pow(NdotH, 64.0) * 1.25;
             float microGlitter = pow(NdotH, 240.0) * 3.2;
-            vec3 sunGlitterCol = vec3(1.0, 0.96, 0.86) * (broadGlitter + medGlitter + microGlitter) * 1.8;
+            float shimmerWave = 0.85 + 0.15 * sin(vWorldPosition.x * 0.18 + uTime * 1.1) * cos(vWorldPosition.z * 0.14 - uTime * 0.85);
+            vec3 sunGlitterCol = vec3(1.0, 0.96, 0.86) * (broadGlitter + medGlitter + microGlitter) * 1.8 * shimmerWave;
 
             vec3 finalColor = baseWater + sunGlitterCol;
 
@@ -2019,18 +2029,21 @@
 
       waterMesh = new THREE.Mesh(waterGeo, waterMat);
       waterMesh.position.set(0, 0, -300);
+      waterMesh.renderOrder = 2;
       scene.add(waterMesh);
 
-      // Deep Submerged Cerulean Volume Box
+      // Deep Submerged Cerulean Volume Box (explicit depthWrite: false & lowered top below shoreline/water)
       const subGeo = new THREE.BoxGeometry(1200, 60, 600);
       const subMat = new THREE.MeshBasicMaterial({
         color: 0x061e33,
         transparent: true,
         opacity: 0.85,
+        depthWrite: false,
         side: THREE.BackSide
       });
       waterSubSurfaceMesh = new THREE.Mesh(subGeo, subMat);
-      waterSubSurfaceMesh.position.set(0, -30, -300);
+      waterSubSurfaceMesh.position.set(0, -30.5, -300);
+      waterSubSurfaceMesh.renderOrder = 1;
       scene.add(waterSubSurfaceMesh);
     }
 
@@ -2668,40 +2681,151 @@
 
       scene.add(vfxDragonNjordGroup);
 
-      /* --- VFX 4: WARM REAWAKENING DOME (285s - 360s) --- */
-      const glowDomeGeo = new THREE.SphereGeometry(4.2, 32, 32);
+      /* --- VFX 4: NON-DESTRUCTIVE SOLAR ATMOSPHERIC GLOW (285s - 360s) --- */
+      const glowDomeGeo = new THREE.SphereGeometry(120, 32, 24);
       const glowDomeMat = new THREE.ShaderMaterial({
         side: THREE.BackSide,
         transparent: true,
+        depthTest: false,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
         uniforms: {
           uGlowIntensity: { value: 0.0 },
-          uGlowColor: { value: new THREE.Color(0xfffdf0) }
+          uGlowColor: { value: new THREE.Color(0xffe7a8) },
+          uSunDir: { value: new THREE.Vector3(25.0, 260.0, -450.0).normalize() }
         },
         vertexShader: `
-          varying vec3 vWorldPosition;
+          varying vec3 vLocalDir;
           void main() {
+            vLocalDir = normalize(position);
             vec4 worldPos = modelMatrix * vec4(position, 1.0);
-            vWorldPosition = worldPos.xyz;
             gl_Position = projectionMatrix * viewMatrix * worldPos;
           }
         `,
         fragmentShader: `
           uniform float uGlowIntensity;
           uniform vec3 uGlowColor;
-          varying vec3 vWorldPosition;
+          uniform vec3 uSunDir;
+          varying vec3 vLocalDir;
 
           void main() {
-            vec3 viewDir = normalize(vWorldPosition - cameraPosition);
-            float horizonAura = 1.0 - clamp(abs(viewDir.y) * 0.70, 0.0, 1.0);
-            float alpha = uGlowIntensity * (0.35 + horizonAura * 0.45);
-            gl_FragColor = vec4(uGlowColor, clamp(alpha, 0.0, 0.92));
+            vec3 dir = normalize(vLocalDir);
+            float skyMask = smoothstep(-0.02, 0.22, dir.y);
+            float cosSun = max(0.0, dot(dir, uSunDir));
+            float solarAura = pow(cosSun, 5.0) * 0.14 + pow(cosSun, 18.0) * 0.06;
+            float alpha = clamp(uGlowIntensity * skyMask * (0.02 + solarAura), 0.0, 0.16);
+            gl_FragColor = vec4(uGlowColor, alpha);
           }
         `
       });
       vfxWarmReawakeningDome = new THREE.Mesh(glowDomeGeo, glowDomeMat);
+      vfxWarmReawakeningDome.renderOrder = 5;
       vfxWarmReawakeningDome.visible = false;
-      camera.add(vfxWarmReawakeningDome);
+      cameraRig.add(vfxWarmReawakeningDome);
+
+      /* --- VFX 5: FLOATING GOLDEN SOLAR POLLEN / LIGHT SPARKLES ABOVE LAKE --- */
+      const pollenCount = 180;
+      const pPos = new Float32Array(pollenCount * 3);
+      const pSeed = new Float32Array(pollenCount * 3);
+      for (let i = 0; i < pollenCount; i++) {
+        pPos[i * 3 + 0] = (Math.random() - 0.5) * 68.0;
+        pPos[i * 3 + 1] = 0.4 + Math.random() * 8.5;
+        pPos[i * 3 + 2] = 10.0 - Math.random() * 85.0;
+        pSeed[i * 3 + 0] = Math.random() * Math.PI * 2.0; // phase
+        pSeed[i * 3 + 1] = 0.35 + Math.random() * 0.65;  // speed
+        pSeed[i * 3 + 2] = 0.6 + Math.random() * 0.9;    // size scale
+      }
+      const pollenGeo = new THREE.BufferGeometry();
+      pollenGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      pollenGeo.setAttribute('aSeed', new THREE.BufferAttribute(pSeed, 3));
+      const pollenMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0.0 },
+          uColor: { value: new THREE.Color(0xffe9a6) }
+        },
+        vertexShader: `
+          attribute vec3 aSeed;
+          uniform float uTime;
+          varying float vAlpha;
+          void main() {
+            vec3 pos = position;
+            float t = uTime * aSeed.y + aSeed.x;
+            pos.x += sin(t * 0.7) * 1.4;
+            pos.y += sin(t * 0.9) * 0.45 + cos(t * 0.4) * 0.2;
+            pos.z += cos(t * 0.6) * 1.1;
+            vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+            float dist = max(1.0, -mvPosition.z);
+            gl_PointSize = clamp((24.0 * aSeed.z) / dist, 1.5, 11.0);
+            vAlpha = (0.35 + 0.55 * (0.5 + 0.5 * sin(t * 1.8))) * smoothstep(95.0, 20.0, dist);
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          varying float vAlpha;
+          void main() {
+            vec2 c = gl_PointCoord - vec2(0.5);
+            float r = length(c);
+            if (r > 0.5) discard;
+            float glow = pow(1.0 - r * 2.0, 2.2);
+            gl_FragColor = vec4(uColor, glow * vAlpha * 0.65);
+          }
+        `
+      });
+      vfxSolarPollenPoints = new THREE.Points(pollenGeo, pollenMat);
+      vfxSolarPollenPoints.renderOrder = 4;
+      scene.add(vfxSolarPollenPoints);
+
+      /* --- VFX 6: SLOW DRIFTING ALPINE HORIZON MIST / CLOUD VEILS --- */
+      vfxAlpineMistGroup = new THREE.Group();
+      const mistMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0.0 },
+          uColor: { value: new THREE.Color(0xdceefa) }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          void main() {
+            float sx = sin((vUv.x + uTime * 0.008) * 6.28318 * 2.0) * 0.5 + 0.5;
+            float sx2 = cos((vUv.x - uTime * 0.005) * 6.28318 * 3.0) * 0.5 + 0.5;
+            float edgeX = smoothstep(0.0, 0.25, vUv.x) * (1.0 - smoothstep(0.75, 1.0, vUv.x));
+            float edgeY = smoothstep(0.0, 0.35, vUv.y) * (1.0 - smoothstep(0.65, 1.0, vUv.y));
+            float alpha = edgeX * edgeY * (0.06 + 0.08 * sx * sx2);
+            gl_FragColor = vec4(uColor, alpha);
+          }
+        `
+      });
+      const mistConfigs = [
+        { x: -75, y: 16, z: -210, w: 260, h: 28 },
+        { x: 65,  y: 22, z: -260, w: 300, h: 32 },
+        { x: 0,   y: 30, z: -340, w: 420, h: 38 },
+        { x: -120,y: 26, z: -310, w: 280, h: 30 },
+        { x: 130, y: 19, z: -230, w: 250, h: 26 }
+      ];
+      mistConfigs.forEach((mc) => {
+        const mGeo = new THREE.PlaneGeometry(mc.w, mc.h);
+        const mMesh = new THREE.Mesh(mGeo, mistMat);
+        mMesh.position.set(mc.x, mc.y, mc.z);
+        mMesh.renderOrder = 3;
+        mMesh.userData = { baseX: mc.x };
+        vfxAlpineMistGroup.add(mMesh);
+      });
+      scene.add(vfxAlpineMistGroup);
     }
 
     /* ======================================================================
@@ -2899,6 +3023,28 @@
       }
     }
 
+    function positionVRPopupInFrontOfCamera(popupGroup, distance = 2.4) {
+      if (!popupGroup || !camera) return;
+      if (cameraRig) cameraRig.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+      const camWorldPos = new THREE.Vector3();
+      const camForward = new THREE.Vector3();
+      camera.getWorldPosition(camWorldPos);
+      camera.getWorldDirection(camForward);
+      camForward.y = 0;
+      if (camForward.lengthSq() < 1e-6) {
+        camForward.set(0, 0, -1);
+      } else {
+        camForward.normalize();
+      }
+      popupGroup.position.set(
+        camWorldPos.x + camForward.x * distance,
+        camWorldPos.y,
+        camWorldPos.z + camForward.z * distance
+      );
+      popupGroup.lookAt(camWorldPos);
+    }
+
     function createVRCompletionPopup() {
       if (vrCompletionPopupGroup) return vrCompletionPopupGroup;
 
@@ -2917,23 +3063,29 @@
       bgMesh.renderOrder = 9998;
       vrCompletionPopupGroup.add(bgMesh);
 
-      const titleSprite = createPopupTextSprite('Meditazione Completata', 'bold 32px sans-serif', '#fbbf24', 2.1, 0.42);
+      const titleSprite = createPopupTextSprite(isEnglish ? 'Session Complete' : 'Sessione Completata', 'bold 32px sans-serif', '#fbbf24', 2.1, 0.42);
       titleSprite.position.set(0, 0.40, 0.02);
       vrCompletionPopupGroup.add(titleSprite);
 
-      const subSprite = createPopupTextSprite('Fissa un pulsante per 1.5s per confermare', '20px sans-serif', 'rgba(255,255,255,0.78)', 2.3, 0.3);
+      const subSprite = createPopupTextSprite(isEnglish ? 'Look at a button for 1.5s to confirm' : 'Fissa un pulsante per 1.5s per confermare', '20px sans-serif', 'rgba(255,255,255,0.78)', 2.3, 0.3);
       subSprite.position.set(0, 0.12, 0.02);
       vrCompletionPopupGroup.add(subSprite);
 
-      const exitBtn = create3DButton('ESCI', -0.55, -0.28, 0xef4444, 'exit', () => {
+      const exitBtn = create3DButton(isEnglish ? 'EXIT' : 'ESCI', -0.55, -0.28, 0xef4444, 'exit', () => {
         notifyFlutter('onExitRequested', {});
       });
       vrCompletionPopupGroup.add(exitBtn);
       gazeIntersectTargets.push(exitBtn);
 
-      const repeatBtn = create3DButton('RIPETI', 0.55, -0.28, 0xd97706, 'repeat', () => {
+      const repeatBtn = create3DButton(isEnglish ? 'REPEAT' : 'RIPETI', 0.55, -0.28, 0xd97706, 'repeat', () => {
         hideVRCompletionPopup();
         hide2DCompletionPopup();
+        hasEndedFade = false;
+        if (fadeInterval) {
+          clearInterval(fadeInterval);
+          fadeInterval = null;
+        }
+        syncVolumes();
         state.isCompleted = false;
         seekExperience(0);
         playExperience();
@@ -2941,9 +3093,9 @@
       vrCompletionPopupGroup.add(repeatBtn);
       gazeIntersectTargets.push(repeatBtn);
 
-      vrCompletionPopupGroup.position.set(0, 0, -2.5);
+      vrCompletionPopupGroup.position.set(0, 2.2, 12.1);
       vrCompletionPopupGroup.visible = false;
-      camera.add(vrCompletionPopupGroup);
+      scene.add(vrCompletionPopupGroup);
       return vrCompletionPopupGroup;
     }
 
@@ -3000,7 +3152,9 @@
     }
 
     function showVRCompletionPopup() {
-      if (vrCompletionPopupGroup) vrCompletionPopupGroup.visible = true;
+      if (!vrCompletionPopupGroup) createVRCompletionPopup();
+      positionVRPopupInFrontOfCamera(vrCompletionPopupGroup, 2.4);
+      vrCompletionPopupGroup.visible = true;
       if (vrReticleGroup) vrReticleGroup.visible = true;
     }
 
@@ -3604,6 +3758,12 @@
 
       if (state.isCompleted && targetSec < TOTAL_DURATION_SEC) {
         state.isCompleted = false;
+        hasEndedFade = false;
+        if (fadeInterval) {
+          clearInterval(fadeInterval);
+          fadeInterval = null;
+        }
+        syncVolumes();
         hide2DCompletionPopup();
         hideVRCompletionPopup();
       }
@@ -3646,7 +3806,7 @@
           orientationAlpha = e.alpha;
           orientationBeta = e.beta;
           orientationGamma = e.gamma;
-          if (!hasAutoCenteredVR && orientationAlpha !== 0) {
+          if (!hasAutoCenteredVR) {
             vrAlphaOffset = -orientationAlpha;
             hasAutoCenteredVR = true;
           }
@@ -3674,7 +3834,7 @@
       pitch += (targetPitch - pitch) * rotDamp;
 
       if (deviceOrientationEnabled && state.isVRMode) {
-        if (!hasAutoCenteredVR && orientationAlpha !== 0) {
+        if (!hasAutoCenteredVR && (Math.abs(orientationAlpha) > 0.01 || Math.abs(orientationBeta) > 0.01 || Math.abs(orientationGamma) > 0.01)) {
           vrAlphaOffset = -orientationAlpha;
           hasAutoCenteredVR = true;
         }
@@ -3722,6 +3882,11 @@
       const overlay = document.getElementById('vr-overlay');
 
       if (state.isVRMode) {
+        hasAutoCenteredVR = false;
+        targetYaw = 0;
+        targetPitch = 0.08;
+        yaw = 0;
+        pitch = 0.08;
         camera.fov = 72;
         camera.updateProjectionMatrix();
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1.0, 1.25));
@@ -3743,6 +3908,11 @@
         }
       } else {
         deviceOrientationEnabled = false;
+        targetYaw = 0;
+        targetPitch = 0.08;
+        yaw = 0;
+        pitch = 0.08;
+        if (camera) camera.rotation.set(0.08, 0, 0, 'YXZ');
         camera.fov = 52;
         camera.updateProjectionMatrix();
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1.0, 1.3));
@@ -4046,8 +4216,23 @@
         }
       }
 
+      if (vfxSolarPollenPoints && vfxSolarPollenPoints.material && vfxSolarPollenPoints.material.uniforms) {
+        vfxSolarPollenPoints.material.uniforms.uTime.value = ambientWaterTime;
+      }
+      if (vfxAlpineMistGroup) {
+        vfxAlpineMistGroup.children.forEach((mMesh, idx) => {
+          if (mMesh.material && mMesh.material.uniforms && idx === 0) {
+            mMesh.material.uniforms.uTime.value = ambientWaterTime;
+          }
+          const baseX = (mMesh.userData && typeof mMesh.userData.baseX === 'number') ? mMesh.userData.baseX : 0;
+          mMesh.position.x = baseX + Math.sin(ambientWaterTime * 0.025 + idx * 1.4) * 18.0;
+        });
+      }
+
       updateExperienceTimeline(state.currentTime, deltaSec);
       updateCameraRotation();
+      if (cameraRig) cameraRig.updateMatrixWorld(true);
+      if (camera) camera.updateMatrixWorld(true);
       updateGazeInteraction(deltaSec);
 
       // 3D Floating Subtitle VR Smooth Dissolve & Fading
@@ -4136,6 +4321,12 @@
       toggle: function() { togglePlay(); },
       reset: function() { 
         state.isCompleted = false;
+        hasEndedFade = false;
+        if (fadeInterval) {
+          clearInterval(fadeInterval);
+          fadeInterval = null;
+        }
+        syncVolumes();
         hide2DCompletionPopup();
         hideVRCompletionPopup();
         seekExperience(0);
@@ -4163,6 +4354,10 @@
         orientationAlpha = Number(alpha) || 0;
         orientationBeta = Number(beta) || 0;
         orientationGamma = Number(gamma) || 0;
+        if (!hasAutoCenteredVR && (Math.abs(orientationAlpha) > 0.01 || Math.abs(orientationBeta) > 0.01 || Math.abs(orientationGamma) > 0.01)) {
+          vrAlphaOffset = -orientationAlpha;
+          hasAutoCenteredVR = true;
+        }
         updateCameraRotation();
       },
       showCompletionPopup: function() {

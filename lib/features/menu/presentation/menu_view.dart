@@ -52,7 +52,7 @@ class _MenuViewState extends ConsumerState<MenuView> {
       "Respirazione Aria (Gratis)", // 17
       "Respirazione Fuoco (Premium)", // 18
       "Simula Acquisto", // 19
-      "ATTENZIONE: Sessione Bloccata! Sblocca la versione completa per accedere a tutti i percorsi guidati di Guido.", // 20
+      "ATTENZIONE: Sessione Bloccata! Sblocca la versione completa per accedere a tutti i percorsi guidati di Raido.", // 20
       "CHIUDI", // 21
     ],
     "en": [
@@ -76,7 +76,7 @@ class _MenuViewState extends ConsumerState<MenuView> {
       "Air Breathing (Free)", // 17
       "Fire Breathing (Premium)", // 18
       "Simulate Purchase", // 19
-      "WARNING: Session Locked! Unlock the full version to access all guided paths of Guido.", // 20
+      "WARNING: Session Locked! Unlock the full version to access all guided paths of Raido.", // 20
       "CLOSE", // 21
     ],
   };

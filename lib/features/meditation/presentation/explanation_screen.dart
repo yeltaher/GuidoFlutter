@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -147,16 +148,16 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
             ),
           ),
 
-          // 2. Overlay oscurato Japandi per garantire contrasto e leggibilità
+          // 2. Overlay leggero Japandi: lascia l'immagine luminosa e ben visibile
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  const Color(0xFF0A0A0C).withValues(alpha: 0.72),
-                  const Color(0xFF0A0A0C).withValues(alpha: 0.85),
-                  const Color(0xFF0A0A0C).withValues(alpha: 0.94),
+                  const Color(0xFF0A0A0C).withValues(alpha: 0.32),
+                  const Color(0xFF0A0A0C).withValues(alpha: 0.45),
+                  const Color(0xFF0A0A0C).withValues(alpha: 0.65),
                 ],
                 stops: const [0.0, 0.45, 1.0],
               ),
@@ -268,32 +269,38 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Descrizione introduttiva
-                            Container(
-                              padding: const EdgeInsets.all(18.0),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF16191E).withValues(alpha: 0.72),
-                                borderRadius: BorderRadius.circular(20.0),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.12),
-                                  width: 1.0,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.3),
-                                    blurRadius: 12,
-                                    offset: const Offset(0, 4),
+                            // Descrizione introduttiva in glass card traslucida
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(20.0),
+                              child: BackdropFilter(
+                                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                                child: Container(
+                                  padding: const EdgeInsets.all(18.0),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0F131A).withValues(alpha: 0.56),
+                                    borderRadius: BorderRadius.circular(20.0),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(alpha: 0.16),
+                                      width: 1.0,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.22),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                              child: Text(
-                                content.description,
-                                textAlign: TextAlign.left,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 14.5,
-                                  height: 1.6,
-                                  fontWeight: FontWeight.w400,
-                                  color: const Color(0xFFF1F5F9),
+                                  child: Text(
+                                    content.description,
+                                    textAlign: TextAlign.left,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 14.5,
+                                      height: 1.6,
+                                      fontWeight: FontWeight.w400,
+                                      color: const Color(0xFFF8FAFC),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -301,56 +308,94 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
                             // Procedimento (solo per le respirazioni)
                             if (content.procedure != null) ...[
                               const SizedBox(height: 14),
-                              Container(
-                                padding: const EdgeInsets.all(18.0),
-                                decoration: BoxDecoration(
-                                  color: accentColor.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(20.0),
-                                  border: Border.all(
-                                    color: accentColor.withValues(alpha: 0.40),
-                                    width: 1.0,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.25),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ],
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          Icons.format_list_bulleted_rounded,
-                                          size: 18,
-                                          color: accentColor,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          isIt ? "PROCEDIMENTO" : "INSTRUCTIONS",
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 12.0,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 1.1,
-                                            color: accentColor,
-                                          ),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(20.0),
+                                child: BackdropFilter(
+                                  filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(18.0),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF0F131A).withValues(alpha: 0.56),
+                                      borderRadius: BorderRadius.circular(20.0),
+                                      border: Border.all(
+                                        color: accentColor.withValues(alpha: 0.45),
+                                        width: 1.0,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.22),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 3),
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 10),
-                                    Text(
-                                      content.procedure!,
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 13.5,
-                                        height: 1.55,
-                                        fontWeight: FontWeight.w500,
-                                        color: const Color(0xFFF8FAFC),
-                                      ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              Icons.format_list_bulleted_rounded,
+                                              size: 18,
+                                              color: accentColor,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              isIt ? "PROCEDIMENTO" : "INSTRUCTIONS",
+                                              style: GoogleFonts.plusJakartaSans(
+                                                fontSize: 12.0,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: 1.1,
+                                                color: accentColor,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Text(
+                                          content.procedure!,
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 13.5,
+                                            height: 1.55,
+                                            fontWeight: FontWeight.w500,
+                                            color: const Color(0xFFF8FAFC),
+                                          ),
+                                        ),
+                                        if (content.postureImageAssetPath != null) ...[
+                                          const SizedBox(height: 14),
+                                          Container(
+                                            decoration: BoxDecoration(
+                                              borderRadius: BorderRadius.circular(16.0),
+                                              border: Border.all(
+                                                color: accentColor.withValues(alpha: 0.35),
+                                                width: 1.0,
+                                              ),
+                                            ),
+                                            child: ClipRRect(
+                                              borderRadius: BorderRadius.circular(15.0),
+                                              child: AspectRatio(
+                                                aspectRatio: 16 / 10,
+                                                child: Image.asset(
+                                                  content.postureImageAssetPath!,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (context, error, stackTrace) =>
+                                                      Container(
+                                                    color: Colors.black26,
+                                                    alignment: Alignment.center,
+                                                    child: Icon(
+                                                      Icons.self_improvement_rounded,
+                                                      color: accentColor.withValues(alpha: 0.7),
+                                                      size: 36,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
-                                  ],
+                                  ),
                                 ),
                               ),
                             ],
@@ -361,7 +406,7 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
                   ),
                   const SizedBox(height: 10),
 
-                  // Selettore Voce Guida (Michela / Luigi)
+                  // Selettore Voce Guida (Femminile / Maschile)
                   Column(
                     children: [
                       Text(
@@ -370,24 +415,24 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.2,
-                          color: Colors.white.withValues(alpha: 0.65),
+                          color: Colors.white.withValues(alpha: 0.78),
                         ),
                       ),
                       const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
+                          color: Colors.black.withValues(alpha: 0.35),
                           borderRadius: BorderRadius.circular(30),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.15),
+                            color: Colors.white.withValues(alpha: 0.18),
                           ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             _buildVoiceOption(
-                              label: isIt ? 'Michela (Femminile)' : 'Michela (Female)',
+                              label: isIt ? 'Femminile' : 'Female',
                               isSelected: settings.voiceSex == 1,
                               accentColor: accentColor,
                               textColor: Colors.white,
@@ -398,7 +443,7 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
                             ),
                             const SizedBox(width: 4),
                             _buildVoiceOption(
-                              label: isIt ? 'Luigi (Maschile)' : 'Luigi (Male)',
+                              label: isIt ? 'Maschile' : 'Male',
                               isSelected: settings.voiceSex == 0,
                               accentColor: accentColor,
                               textColor: Colors.white,
@@ -421,10 +466,10 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        color: accentColor.withValues(alpha: 0.15),
+                        color: const Color(0xFF0F131A).withValues(alpha: 0.54),
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(
-                          color: accentColor.withValues(alpha: 0.40),
+                          color: accentColor.withValues(alpha: 0.55),
                           width: 1.0,
                         ),
                         boxShadow: [

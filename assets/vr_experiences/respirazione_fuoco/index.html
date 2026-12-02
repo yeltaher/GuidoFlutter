@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Guido VR - Respirazione Fuoco (Fuoco Sacro 432 Hz - Sama Vritti)</title>
+  <title>Raido VR - Respirazione Fuoco (Fuoco Sacro 432 Hz - Sama Vritti)</title>
   
   <style>
     :root {
@@ -424,7 +424,7 @@
     <div class="header-bar">
       <div class="brand-title">
         <div class="brand-logo"></div>
-        <span class="brand-text">Guido VR</span>
+        <span class="brand-text">Raido VR</span>
         <span class="brand-badge">Fuoco Sacro • 432 Hz</span>
       </div>
 
@@ -534,15 +534,15 @@
 
     /* Audio Elements & Voice Selection (0 = Luigi / Maschile, 1 = Michela / Femminile, Italiano / English) */
     const urlParams = new URLSearchParams(window.location.search);
-    const voiceParam = urlParams.get('voice') || 'f';
-    const langParam = urlParams.get('lang') || 'it';
+    const voiceParam = (urlParams.get('voice') || 'f').toLowerCase();
+    const langParam = (urlParams.get('lang') || 'it').toLowerCase();
+    const isEnglish = (langParam === 'en' || voiceParam.startsWith('en_'));
+    const isMale = (voiceParam === 'm' || voiceParam === 'en_m');
 
     const audioVoice = document.getElementById('audio-voice');
     const audioMusic = document.getElementById('audio-music');
 
     if (audioVoice) {
-      const isEnglish = (langParam === 'en' || (voiceParam && voiceParam.startsWith('en_')));
-      const isMale = (voiceParam === 'm' || voiceParam === 'en_m');
       if (isEnglish) {
         audioVoice.src = isMale ? 'audio/voice_en_m.mp3' : 'audio/voice_en_f.mp3';
       } else {
@@ -566,13 +566,13 @@
        1. BIO-PACING STATE MACHINE & CONSTANTS (SAMA VRITTI - BOX BREATHING)
        ====================================================================== */
     const PACING_CONFIG = {
-      TOTAL_CYCLES: 4,               // 4 cicli completi come da specifica
+      TOTAL_CYCLES: 4,               // 4 cicli completi 4-4-4-4 unificati
       APPROACH_DURATION: 7000,
-      INHALE_DURATION: 5000,
-      HOLD_FULL_DURATION: 5000,
-      EXHALE_DURATION: 6000,
-      HOLD_EMPTY_DURATION: 5000,
-      OUTRO_DURATION: 15000,
+      INHALE_DURATION: 4000,
+      HOLD_FULL_DURATION: 4000,
+      EXHALE_DURATION: 4000,
+      HOLD_EMPTY_DURATION: 4000,
+      OUTRO_DURATION: 11000,
       
       // Campfire Hearth in world coordinates
       FIRE_BASE_X: 0.0,
@@ -602,57 +602,33 @@
       COMPLETED: 'COMPLETED'
     };
 
-    const TIMELINE_FUOCO_M = [
+    // Unified 4-4-4-4 Sama Vritti Timeline (82.0s across all voices & languages)
+    const TIMELINE_FUOCO = [
       { step: STEPS.APPROACH, start: 0.0, end: 7.0, cycle: 1 },
-      // Cycle 1
-      { step: STEPS.INHALE, start: 7.0, end: 12.0, cycle: 1 },
-      { step: STEPS.HOLD_FULL, start: 12.0, end: 17.0, cycle: 1 },
-      { step: STEPS.EXHALE, start: 17.0, end: 25.0, cycle: 1 },
-      { step: STEPS.HOLD_EMPTY, start: 25.0, end: 30.0, cycle: 1 },
-      // Cycle 2
-      { step: STEPS.INHALE, start: 30.0, end: 35.0, cycle: 2 },
-      { step: STEPS.HOLD_FULL, start: 35.0, end: 39.0, cycle: 2 },
-      { step: STEPS.EXHALE, start: 39.0, end: 45.0, cycle: 2 },
-      { step: STEPS.HOLD_EMPTY, start: 45.0, end: 49.0, cycle: 2 },
-      // Cycle 3
-      { step: STEPS.INHALE, start: 49.0, end: 53.0, cycle: 3 },
-      { step: STEPS.HOLD_FULL, start: 53.0, end: 58.0, cycle: 3 },
-      { step: STEPS.EXHALE, start: 58.0, end: 64.0, cycle: 3 },
-      { step: STEPS.HOLD_EMPTY, start: 64.0, end: 68.0, cycle: 3 },
-      // Cycle 4
-      { step: STEPS.EXHALE, start: 68.0, end: 72.0, cycle: 4 },
-      // Outro
-      { step: STEPS.OUTRO, start: 72.0, end: 81.8, cycle: 4 }
-    ];
-
-    const TIMELINE_FUOCO_F = [
-      { step: STEPS.APPROACH, start: 0.0, end: 7.0, cycle: 1 },
-      // Cycle 1
-      { step: STEPS.INHALE, start: 7.0, end: 12.0, cycle: 1 },
-      { step: STEPS.HOLD_FULL, start: 12.0, end: 16.0, cycle: 1 },
-      { step: STEPS.EXHALE, start: 16.0, end: 20.0, cycle: 1 },
-      { step: STEPS.HOLD_EMPTY, start: 20.0, end: 23.0, cycle: 1 },
-      // Cycle 2
+      // Cycle 1 (4-4-4-4)
+      { step: STEPS.INHALE, start: 7.0, end: 11.0, cycle: 1 },
+      { step: STEPS.HOLD_FULL, start: 11.0, end: 15.0, cycle: 1 },
+      { step: STEPS.EXHALE, start: 15.0, end: 19.0, cycle: 1 },
+      { step: STEPS.HOLD_EMPTY, start: 19.0, end: 23.0, cycle: 1 },
+      // Cycle 2 (4-4-4-4)
       { step: STEPS.INHALE, start: 23.0, end: 27.0, cycle: 2 },
-      { step: STEPS.HOLD_FULL, start: 27.0, end: 30.0, cycle: 2 },
-      { step: STEPS.EXHALE, start: 30.0, end: 34.0, cycle: 2 },
-      { step: STEPS.HOLD_EMPTY, start: 34.0, end: 36.0, cycle: 2 },
-      // Cycle 3
-      { step: STEPS.INHALE, start: 36.0, end: 39.0, cycle: 3 },
-      { step: STEPS.HOLD_FULL, start: 39.0, end: 42.0, cycle: 3 },
-      { step: STEPS.EXHALE, start: 42.0, end: 45.0, cycle: 3 },
-      { step: STEPS.HOLD_EMPTY, start: 45.0, end: 47.0, cycle: 3 },
-      // Cycle 4
-      { step: STEPS.INHALE, start: 47.0, end: 50.0, cycle: 4 },
-      { step: STEPS.HOLD_FULL, start: 50.0, end: 53.0, cycle: 4 },
-      { step: STEPS.EXHALE, start: 53.0, end: 58.0, cycle: 4 },
-      { step: STEPS.HOLD_EMPTY, start: 58.0, end: 60.0, cycle: 4 },
+      { step: STEPS.HOLD_FULL, start: 27.0, end: 31.0, cycle: 2 },
+      { step: STEPS.EXHALE, start: 31.0, end: 35.0, cycle: 2 },
+      { step: STEPS.HOLD_EMPTY, start: 35.0, end: 39.0, cycle: 2 },
+      // Cycle 3 (4-4-4-4)
+      { step: STEPS.INHALE, start: 39.0, end: 43.0, cycle: 3 },
+      { step: STEPS.HOLD_FULL, start: 43.0, end: 47.0, cycle: 3 },
+      { step: STEPS.EXHALE, start: 47.0, end: 51.0, cycle: 3 },
+      { step: STEPS.HOLD_EMPTY, start: 51.0, end: 55.0, cycle: 3 },
+      // Cycle 4 (4-4-4-4)
+      { step: STEPS.INHALE, start: 55.0, end: 59.0, cycle: 4 },
+      { step: STEPS.HOLD_FULL, start: 59.0, end: 63.0, cycle: 4 },
+      { step: STEPS.EXHALE, start: 63.0, end: 67.0, cycle: 4 },
+      { step: STEPS.HOLD_EMPTY, start: 67.0, end: 71.0, cycle: 4 },
       // Outro
-      { step: STEPS.OUTRO, start: 60.0, end: 74.0, cycle: 4 }
+      { step: STEPS.OUTRO, start: 71.0, end: 82.0, cycle: 4 }
     ];
-
-    const TIMELINE_FUOCO = (voiceParam === 'm') ? TIMELINE_FUOCO_M : TIMELINE_FUOCO_F;
-    const TOTAL_DURATION_SEC = (voiceParam === 'm') ? 81.8 : 74.0;
+    const TOTAL_DURATION_SEC = 82.0;
 
     const state = {
       currentStep: STEPS.STANDBY,
@@ -708,6 +684,10 @@
         gyroAlpha = Number(alpha) || 0;
         gyroBeta = Number(beta) || 0;
         gyroGamma = Number(gamma) || 0;
+        if (!hasAutoCenteredVR && (Math.abs(gyroAlpha) > 0.01 || Math.abs(gyroBeta) > 0.01 || Math.abs(gyroGamma) > 0.01)) {
+          initialYawOffset = gyroAlpha;
+          hasAutoCenteredVR = true;
+        }
         if (typeof updateCameraRotation === 'function' && camera) {
           updateCameraRotation(0);
         }
@@ -1178,13 +1158,16 @@
     let gazeHoverTarget = null;
     let gazeDwellTimer = 0.0;
     const DWELL_DURATION_SEC = 2.0;
+    const _gazeOrigin = new THREE.Vector3();
     const _gazeForwardDir = new THREE.Vector3();
 
     function updateGazeInteraction(deltaSec) {
       if (!state.isVRMode || !vrReticleGroup || !completionPopupGroup || !completionPopupGroup.visible || gazeIntersectTargets.length === 0) return;
 
+      camera.updateMatrixWorld(true);
+      camera.getWorldPosition(_gazeOrigin);
       camera.getWorldDirection(_gazeForwardDir);
-      gazeRaycaster.set(camera.position, _gazeForwardDir);
+      gazeRaycaster.set(_gazeOrigin, _gazeForwardDir);
       const hits = gazeRaycaster.intersectObjects(gazeIntersectTargets, true);
 
       if (hits.length > 0) {
@@ -1233,6 +1216,27 @@
     // ----------------------------------------------------
     let completionPopupGroup = null;
 
+    function positionVRPopupInFrontOfCamera(popupGroup, distance = 2.4) {
+      if (!popupGroup || !camera) return;
+      camera.updateMatrixWorld(true);
+      const camWorldPos = new THREE.Vector3();
+      const camForward = new THREE.Vector3();
+      camera.getWorldPosition(camWorldPos);
+      camera.getWorldDirection(camForward);
+      camForward.y = 0;
+      if (camForward.lengthSq() < 1e-6) {
+        camForward.set(0, 0, -1);
+      } else {
+        camForward.normalize();
+      }
+      popupGroup.position.set(
+        camWorldPos.x + camForward.x * distance,
+        camWorldPos.y,
+        camWorldPos.z + camForward.z * distance
+      );
+      popupGroup.lookAt(camWorldPos);
+    }
+
     function createVRCompletionPopup() {
       if (completionPopupGroup) return completionPopupGroup;
 
@@ -1252,24 +1256,24 @@
       bgMesh.renderOrder = 9998;
       completionPopupGroup.add(bgMesh);
 
-      // 2. Texture con Titolo "Esperienza Completata"
-      const titleSprite = createPopupTextSprite('Esperienza Completata', 'bold 30px sans-serif', '#FFD700', 2.0, 0.4);
+      // 2. Texture con Titolo "Sessione Completata" / "Session Complete"
+      const titleSprite = createPopupTextSprite(isEnglish ? 'Session Complete' : 'Sessione Completata', 'bold 30px sans-serif', '#FFD700', 2.0, 0.4);
       titleSprite.position.set(0, 0.38, 0.02);
       completionPopupGroup.add(titleSprite);
 
-      const subSprite = createPopupTextSprite('Fissa un pulsante per 2s per selezionarlo', '20px sans-serif', 'rgba(255,255,255,0.75)', 2.2, 0.3);
+      const subSprite = createPopupTextSprite(isEnglish ? 'Look at a button for 2s to select' : 'Fissa un pulsante per 2s per selezionarlo', '20px sans-serif', 'rgba(255,255,255,0.75)', 2.2, 0.3);
       subSprite.position.set(0, 0.12, 0.02);
       completionPopupGroup.add(subSprite);
 
-      // 3. Pulsante 3D "ESCI" (Sinistra)
-      const exitBtn = create3DButton('ESCI', -0.55, -0.28, 0xef4444, () => {
+      // 3. Pulsante 3D "ESCI" / "EXIT" (Sinistra)
+      const exitBtn = create3DButton(isEnglish ? 'EXIT' : 'ESCI', -0.55, -0.28, 0xef4444, () => {
         notifyFlutter('onExitRequested', {});
       });
       completionPopupGroup.add(exitBtn);
       gazeIntersectTargets.push(exitBtn);
 
-      // 4. Pulsante 3D "RIPETI" (Destra)
-      const repeatBtn = create3DButton('RIPETI', 0.55, -0.28, 0x10b981, () => {
+      // 4. Pulsante 3D "RIPETI" / "REPEAT" (Destra)
+      const repeatBtn = create3DButton(isEnglish ? 'REPEAT' : 'RIPETI', 0.55, -0.28, 0x10b981, () => {
         hideVRCompletionPopup();
         hide2DCompletionPopup();
         state.isCompleted = false;
@@ -1279,10 +1283,10 @@
       completionPopupGroup.add(repeatBtn);
       gazeIntersectTargets.push(repeatBtn);
 
-      completionPopupGroup.position.set(0, 0, -2.0);
+      completionPopupGroup.position.set(0, PACING_CONFIG.CAM_INIT_POS_Y, PACING_CONFIG.CAM_INIT_POS_Z - 2.4);
       completionPopupGroup.visible = false;
 
-      camera.add(completionPopupGroup);
+      scene.add(completionPopupGroup);
       return completionPopupGroup;
     }
 
@@ -1339,6 +1343,7 @@
 
     function showVRCompletionPopup() {
       if (!completionPopupGroup) createVRCompletionPopup();
+      positionVRPopupInFrontOfCamera(completionPopupGroup, 2.4);
       completionPopupGroup.visible = true;
     }
 
@@ -1377,8 +1382,11 @@
       }
     }
 
+    let musicFadeTimer = null;
+    let completionPopupTimer = null;
+
     function onExperienceEnded() {
-      if (state.isCompleted) return;
+      if (state.isCompleted || completionPopupTimer) return;
       if (audioVoice) audioVoice.pause();
       if (typeof outroSafetyTimer !== 'undefined' && outroSafetyTimer) {
         clearTimeout(outroSafetyTimer);
@@ -1393,22 +1401,28 @@
         rampAudioLevels(0.0001, 0.0001, FADE_OUT_DURATION_SEC);
       } catch(e) {}
 
+      if (musicFadeTimer) {
+        clearInterval(musicFadeTimer);
+        musicFadeTimer = null;
+      }
       if (audioMusic) {
         const startVol = audioMusic.volume;
         const fadeSteps = 24;
         const stepInterval = (FADE_OUT_DURATION_SEC * 1000) / fadeSteps;
         let step = 0;
-        const musicFadeTimer = setInterval(() => {
+        musicFadeTimer = setInterval(() => {
           step++;
           audioMusic.volume = Math.max(0, startVol * (1.0 - step / fadeSteps));
           if (step >= fadeSteps) {
             clearInterval(musicFadeTimer);
+            musicFadeTimer = null;
             audioMusic.pause();
           }
         }, stepInterval);
       }
 
-      setTimeout(() => {
+      completionPopupTimer = setTimeout(() => {
+        completionPopupTimer = null;
         state.isCompleted = true;
         try {
           if (typeof textSpriteMesh !== 'undefined' && textSpriteMesh && textSpriteMesh.material) {
@@ -2801,7 +2815,7 @@
         gyroAlpha = e.alpha;
         gyroBeta = e.beta;
         gyroGamma = e.gamma;
-        if (!hasAutoCenteredVR && (Math.abs(e.alpha) > 0.01 || Math.abs(e.beta) > 0.01)) {
+        if (!hasAutoCenteredVR && (Math.abs(e.alpha) > 0.01 || Math.abs(e.beta) > 0.01 || Math.abs(e.gamma) > 0.01)) {
           initialYawOffset = e.alpha;
           hasAutoCenteredVR = true;
         }
@@ -2817,6 +2831,7 @@
       if (gyroAvailable) {
         initialYawOffset = gyroAlpha;
       }
+      hasAutoCenteredVR = true;
       updateCameraRotation(0);
     }
 
@@ -2923,13 +2938,23 @@
     }
 
     function resetSession() {
+      if (musicFadeTimer) {
+        clearInterval(musicFadeTimer);
+        musicFadeTimer = null;
+      }
+      if (completionPopupTimer) {
+        clearTimeout(completionPopupTimer);
+        completionPopupTimer = null;
+      }
       if (audioVoice) {
         audioVoice.pause();
         audioVoice.currentTime = 0;
+        audioVoice.volume = 1.0;
       }
       if (audioMusic) {
         audioMusic.pause();
         audioMusic.currentTime = 0;
+        audioMusic.volume = 0.10;
       }
       hide2DCompletionPopup();
       hideVRCompletionPopup();
@@ -2958,7 +2983,7 @@
         }
       }
       updateUIElements();
-      updateHUD(0, "PRONTO", "Premi Avvia", "Respirazione Fuoco");
+      updateHUD(0, isEnglish ? "READY" : "PRONTO", isEnglish ? "Press Start" : "Premi Avvia", isEnglish ? "Fire Breathing" : "Respirazione Fuoco");
       notifyFlutter('onSessionReset', {});
     }
 
@@ -3068,8 +3093,8 @@
           state.approachProgress = t;
           state.flameScale = PACING_CONFIG.MIN_SCALE * (0.85 + 0.15 * t);
           state.flameLightIntensity = PACING_CONFIG.MIN_LIGHT * t;
-          updateHUD(t, "ACCOGLIENZA", `${remainingSec}s`, "Siediti accanto al fuoco sacro");
-          renderVRBillboardText("FUOCO SACRO", "ACCOGLIENZA", 1.0);
+          updateHUD(t, isEnglish ? "WELCOME" : "ACCOGLIENZA", `${remainingSec}s`, isEnglish ? "Sit beside the sacred fire" : "Siediti accanto al fuoco sacro");
+          renderVRBillboardText(isEnglish ? "SACRED FIRE" : "FUOCO SACRO", isEnglish ? "WELCOME" : "ACCOGLIENZA", 1.0);
           break;
 
         // FASE 1: INSPIRA - La fiamma sale ed arde viva
@@ -3077,8 +3102,8 @@
           state.flameScale = PACING_CONFIG.MIN_SCALE + (PACING_CONFIG.MAX_SCALE - PACING_CONFIG.MIN_SCALE) * easeSine;
           state.flameLightIntensity = PACING_CONFIG.MIN_LIGHT + (PACING_CONFIG.MAX_LIGHT - PACING_CONFIG.MIN_LIGHT) * easeSine;
           state.emberPulseWarmth = 0.0;
-          updateHUD(t, "INSPIRA", `${remainingSec}s`, "Il fuoco si espande");
-          renderVRBillboardText("INSPIRA", "ESPANDI IL RESPIRO", 1.0);
+          updateHUD(t, isEnglish ? "INHALE" : "INSPIRA", `${remainingSec}s`, isEnglish ? "The fire expands" : "Il fuoco si espande");
+          renderVRBillboardText(isEnglish ? "INHALE" : "INSPIRA", isEnglish ? "EXPAND YOUR BREATH" : "ESPANDI IL RESPIRO", 1.0);
           break;
 
         // FASE 2: TRATTIENI A POLMONI PIENI - Scintille auree & luce piena
@@ -3086,8 +3111,8 @@
           state.flameScale = PACING_CONFIG.MAX_SCALE;
           state.flameLightIntensity = PACING_CONFIG.MAX_LIGHT;
           state.emberPulseWarmth = 0.0;
-          updateHUD(t, "TRATTIENI", `${remainingSec}s`, "Polmoni Pieni • Luce pura");
-          renderVRBillboardText("TRATTIENI", "POLMONI PIENI", 1.0);
+          updateHUD(t, isEnglish ? "HOLD" : "TRATTIENI", `${remainingSec}s`, isEnglish ? "Lungs Full • Pure light" : "Polmoni Pieni • Luce pura");
+          renderVRBillboardText(isEnglish ? "HOLD" : "TRATTIENI", isEnglish ? "LUNGS FULL" : "POLMONI PIENI", 1.0);
           break;
 
         // FASE 3: ESPIRA - La fiamma si placa dolcemente
@@ -3095,8 +3120,8 @@
           state.flameScale = PACING_CONFIG.MAX_SCALE - (PACING_CONFIG.MAX_SCALE - PACING_CONFIG.MIN_SCALE) * easeSine;
           state.flameLightIntensity = PACING_CONFIG.MAX_LIGHT - (PACING_CONFIG.MAX_LIGHT - PACING_CONFIG.MIN_LIGHT) * easeSine;
           state.emberPulseWarmth = 0.0;
-          updateHUD(t, "ESPIRA", `${remainingSec}s`, "Lascia andare ogni tensione");
-          renderVRBillboardText("ESPIRA", "SVUOTA I POLMONI", 1.0);
+          updateHUD(t, isEnglish ? "EXHALE" : "ESPIRA", `${remainingSec}s`, isEnglish ? "Release every tension" : "Lascia andare ogni tensione");
+          renderVRBillboardText(isEnglish ? "EXHALE" : "ESPIRA", isEnglish ? "EMPTY YOUR LUNGS" : "SVUOTA I POLMONI", 1.0);
           break;
 
         // FASE 4: TRATTIENI A POLMONI VUOTI - Braci calde pulsanti
@@ -3104,8 +3129,8 @@
           state.flameScale = PACING_CONFIG.MIN_SCALE;
           state.flameLightIntensity = PACING_CONFIG.MIN_LIGHT;
           state.emberPulseWarmth = Math.sin(t * Math.PI) * 0.85;
-          updateHUD(t, "TRATTIENI", `${remainingSec}s`, "Polmoni Vuoti • Calma profonda");
-          renderVRBillboardText("TRATTIENI", "CALMA PROFONDA", 1.0);
+          updateHUD(t, isEnglish ? "HOLD" : "TRATTIENI", `${remainingSec}s`, isEnglish ? "Lungs Empty • Deep calm" : "Polmoni Vuoti • Calma profonda");
+          renderVRBillboardText(isEnglish ? "HOLD" : "TRATTIENI", isEnglish ? "DEEP CALM" : "CALMA PROFONDA", 1.0);
           break;
 
         // OUTRO & INTEGRAZIONE
@@ -3113,8 +3138,8 @@
           state.flameScale = PACING_CONFIG.MIN_SCALE;
           state.flameLightIntensity = PACING_CONFIG.MIN_LIGHT;
           state.emberPulseWarmth = 0.2;
-          updateHUD(1.0, "PACE", "Respiro Libero", "Integrazione & Serenità");
-          renderVRBillboardText("PACE", "EQUILIBRIO & SERENITÀ", 1.0 - t * 0.2);
+          updateHUD(1.0, isEnglish ? "PEACE" : "PACE", isEnglish ? "Free Breath" : "Respiro Libero", isEnglish ? "Integration & Serenity" : "Integrazione & Serenità");
+          renderVRBillboardText(isEnglish ? "PEACE" : "PACE", isEnglish ? "BALANCE & SERENITY" : "EQUILIBRIO & SERENITÀ", 1.0 - t * 0.2);
           break;
       }
     }
@@ -3146,16 +3171,18 @@
         if (state.isRunning) {
           iconPlayEl.style.display = 'none';
           iconPauseEl.style.display = 'block';
-          labelPlayEl.innerText = 'Pausa';
+          labelPlayEl.innerText = isEnglish ? 'Pause' : 'Pausa';
         } else {
           iconPlayEl.style.display = 'block';
           iconPauseEl.style.display = 'none';
-          labelPlayEl.innerText = (state.currentStep === STEPS.COMPLETED) ? 'Ricomincia' : 'Avvia';
+          labelPlayEl.innerText = (state.currentStep === STEPS.COMPLETED) ? (isEnglish ? 'Restart' : 'Ricomincia') : (isEnglish ? 'Start' : 'Avvia');
         }
       }
 
       if (hudCycleCounterEl) {
-        hudCycleCounterEl.innerText = `Ciclo ${state.currentCycle} di ${PACING_CONFIG.TOTAL_CYCLES}`;
+        hudCycleCounterEl.innerText = isEnglish
+          ? `Cycle ${state.currentCycle} of ${PACING_CONFIG.TOTAL_CYCLES}`
+          : `Ciclo ${state.currentCycle} di ${PACING_CONFIG.TOTAL_CYCLES}`;
       }
     }
 
@@ -3164,9 +3191,9 @@
 
       if (hudPhaseLabelEl && hudPhaseLabelEl.innerText !== mainText) {
         hudPhaseLabelEl.innerText = mainText;
-        if (mainText.includes('ESPIRA')) {
+        if (mainText.includes('ESPIRA') || mainText.includes('EXHALE')) {
           hudPhaseLabelEl.style.color = '#ff9966';
-        } else if (mainText.includes('TRATTIENI') || mainText.includes('PACE')) {
+        } else if (mainText.includes('TRATTIENI') || mainText.includes('HOLD') || mainText.includes('PACE') || mainText.includes('PEACE')) {
           hudPhaseLabelEl.style.color = 'var(--fire-gold)';
         } else {
           hudPhaseLabelEl.style.color = '#FFFFFF';
@@ -3182,9 +3209,9 @@
 
       if (hudProgressFillEl) {
         hudProgressFillEl.style.width = `${Math.min(100, Math.max(0, progress0to1 * 100))}%`;
-        if (mainText.includes('ESPIRA')) {
+        if (mainText.includes('ESPIRA') || mainText.includes('EXHALE')) {
           hudProgressFillEl.style.background = 'linear-gradient(90deg, #ff5500, #ff8800)';
-        } else if (mainText.includes('TRATTIENI') || mainText.includes('PACE')) {
+        } else if (mainText.includes('TRATTIENI') || mainText.includes('HOLD') || mainText.includes('PACE') || mainText.includes('PEACE')) {
           hudProgressFillEl.style.background = 'linear-gradient(90deg, #ff9900, #ffdd44)';
         } else {
           hudProgressFillEl.style.background = 'linear-gradient(90deg, #ff7700, #ffc400)';
@@ -3223,6 +3250,9 @@
         }
       } else {
         gyroAvailable = false;
+        camYaw = 0;
+        camPitch = Math.atan2(PACING_CONFIG.CAM_LOOK_TARGET_Y - PACING_CONFIG.CAM_INIT_POS_Y, PACING_CONFIG.CAM_INIT_POS_Z);
+        if (camera) camera.rotation.set(camPitch, camYaw, 0, 'YXZ');
         camera.fov = 60;
         document.body.classList.remove('vr-active');
         overlay.classList.remove('active');
@@ -3289,6 +3319,7 @@
 
       // 2. Camera Orientation
       updateCameraRotation(timeSec);
+      if (camera) camera.updateMatrixWorld(true);
 
       // Hands-free Gaze Interaction (Dwell Timer)
       updateGazeInteraction(deltaSec);

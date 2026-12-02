@@ -116,11 +116,16 @@ class _OnboardingWizardViewState extends ConsumerState<OnboardingWizardView> {
     await prefs.setStringList("QuizWeaknesses", _selectedWeaknesses);
     await prefs.setStringList("QuizDesires", _selectedDesires);
 
-    // Salva il percorso raccomandato
-    final recommended = _calculateRecommendation();
+    // Salva il percorso raccomandato (chiave neutra + testi localizzati)
+    final isIt = ref.read(settingsProvider).language == 0;
+    final recommended = _calculateRecommendation(isItalian: isIt);
+    await prefs.setString(
+      "QuizRecommendedKey",
+      recommended["key"] ?? "nature",
+    );
     await prefs.setString(
       "QuizRecommendedTitle",
-      recommended["title"] ?? "Meditazione Naturale",
+      recommended["title"] ?? (isIt ? "Meditazione Naturale" : "Nature Meditation"),
     );
     await prefs.setString("QuizRecommendedDesc", recommended["desc"] ?? "");
     await prefs.setString("QuizRecommendedBadge", recommended["badge"] ?? "");
@@ -134,30 +139,42 @@ class _OnboardingWizardViewState extends ConsumerState<OnboardingWizardView> {
   }
 
   // Genera la raccomandazione del percorso in base alle scelte dell'utente
-  Map<String, String> _calculateRecommendation() {
+  Map<String, String> _calculateRecommendation({bool isItalian = true}) {
     // Calcoliamo se consigliare meditazione acqua, vento, o naturale
     if (_selectedProblems.contains("Ansia o stress eccessivo") ||
         _selectedGoals.contains("Ritrovare la pace interiore")) {
       return {
-        "title": "Percorso Acqua (Consigliato)",
-        "desc":
-            "Una meditazione fluida incentrata sullo scorrere dei pensieri per allentare tensioni mentali e ritrovare la tua calma interiore.",
-        "badge": "CALMA & RILASSAMENTO",
+        "key": "water",
+        "title": isItalian
+            ? "Percorso Acqua (Consigliato)"
+            : "Water Path (Recommended)",
+        "desc": isItalian
+            ? "Una meditazione fluida incentrata sullo scorrere dei pensieri per allentare tensioni mentali e ritrovare la tua calma interiore."
+            : "A flowing meditation centered on letting thoughts pass gently to ease mental tension and restore inner calm.",
+        "badge": isItalian ? "CALMA & RILASSAMENTO" : "CALM & RELAXATION",
       };
     } else if (_selectedProblems.contains("Mancanza di concentrazione") ||
         _selectedGoals.contains("Migliorare la produttività")) {
       return {
-        "title": "Respiro del Vento (Consigliato)",
-        "desc":
-            "Un ciclo respiratorio energizzante e focalizzato per spazzare via il rumore mentale e centrare l'attenzione sul presente.",
-        "badge": "FOCUS & CHIAREZZA",
+        "key": "wind",
+        "title": isItalian
+            ? "Respiro del Vento (Consigliato)"
+            : "Wind Breath (Recommended)",
+        "desc": isItalian
+            ? "Un ciclo respiratorio energizzante e focalizzato per spazzare via il rumore mentale e centrare l'attenzione sul presente."
+            : "An energizing, focused breathing cycle to clear mental noise and anchor your attention in the present.",
+        "badge": isItalian ? "FOCUS & CHIAREZZA" : "FOCUS & CLARITY",
       };
     } else {
       return {
-        "title": "Meditazione Naturale (Consigliato)",
-        "desc":
-            "Un percorso immersivo che unisce la respirazione lenta alla connessione mentale con i suoni organici della natura selvatica.",
-        "badge": "RILASSAMENTO PROFONDO",
+        "key": "nature",
+        "title": isItalian
+            ? "Meditazione Naturale (Consigliato)"
+            : "Nature Meditation (Recommended)",
+        "desc": isItalian
+            ? "Un percorso immersivo che unisce la respirazione lenta alla connessione mentale con i suoni organici della natura selvatica."
+            : "An immersive journey combining slow breathing with a mindful connection to organic sounds of nature.",
+        "badge": isItalian ? "RILASSAMENTO PROFONDO" : "DEEP RELAXATION",
       };
     }
   }
@@ -518,7 +535,7 @@ class _OnboardingWizardViewState extends ConsumerState<OnboardingWizardView> {
           children: [
             const SizedBox(height: 40),
             Text(
-              "Benvenuto in Guido.",
+              "Benvenuto in Raido.",
               style: GoogleFonts.playfairDisplay(
                 fontSize: 32,
                 fontWeight: FontWeight.w800,
@@ -812,7 +829,7 @@ class _OnboardingWizardViewState extends ConsumerState<OnboardingWizardView> {
     return _buildMultiSelectStep(
       title: "I tuoi obiettivi.",
       desc:
-          "Cosa desideri ottenere principalmente attraverso la tua pratica su Guido?",
+          "Cosa desideri ottenere principalmente attraverso la tua pratica su Raido?",
       options: options,
       selectedList: _selectedGoals,
       textColor: textColor,
@@ -894,7 +911,7 @@ class _OnboardingWizardViewState extends ConsumerState<OnboardingWizardView> {
     ];
 
     return _buildMultiSelectStep(
-      title: "Cosa vuoi da Guido?",
+      title: "Cosa vuoi da Raido?",
       desc:
           "Cosa vorresti tassativamente trovare e sperimentare all'interno dell'app?",
       options: options,
@@ -965,7 +982,7 @@ class _OnboardingWizardViewState extends ConsumerState<OnboardingWizardView> {
             ).animate().fadeIn(duration: 400.ms),
             const SizedBox(height: 12),
             Text(
-              "Guido sta analizzando le tue risposte per strutturare una routine di consapevolezza su misura per te.",
+              "Raido sta analizzando le tue risposte per strutturare una routine di consapevolezza su misura per te.",
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 13,

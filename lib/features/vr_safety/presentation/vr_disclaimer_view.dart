@@ -146,8 +146,8 @@ class VrDisclaimerView extends ConsumerWidget {
 
                         Text(
                           isIt
-                              ? "Prima di accedere a Guido, leggi attentamente le seguenti indicazioni per vivere al meglio l'esperienza immersiva."
-                              : "Before accessing Guido, please review the following guidelines for a safe immersive experience.",
+                              ? "Prima di accedere a Raido, leggi attentamente le seguenti indicazioni per vivere al meglio l'esperienza immersiva."
+                              : "Before accessing Raido, please review the following guidelines for a safe immersive experience.",
                           textAlign: TextAlign.center,
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 13.5,

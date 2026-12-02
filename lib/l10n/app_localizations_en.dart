@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get premiumTitle => 'Unlock Guido Premium';
+  String get premiumTitle => 'Unlock Raido Premium';
 
   @override
   String get premiumSubtitle =>
@@ -47,7 +47,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Cancel anytime from your account settings.';
 
   @override
-  String get splashTitle => 'GUIDO';
+  String get splashTitle => 'RAIDO';
 
   @override
   String get splashSubtitle => 'Your companion for meditation and breathing';

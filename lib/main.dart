@@ -187,7 +187,7 @@ class MainApp extends ConsumerWidget {
 
     final settings = ref.watch(settingsProvider);
     return MaterialApp.router(
-      title: 'Guido Meditation',
+      title: 'Raido',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.themeData(settings.isDarkTheme),
       locale: Locale(settings.language == 0 ? 'it' : 'en'),

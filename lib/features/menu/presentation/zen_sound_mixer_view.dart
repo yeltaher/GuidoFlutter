@@ -22,6 +22,9 @@ class _ZenSoundMixerViewState extends ConsumerState<ZenSoundMixerView>
   late AudioPlayer _windPlayer;
   late AudioPlayer _musicPlayer;
 
+  late final Future<void> _initFuture;
+  bool _isInitialized = false;
+
   bool _isWaterPlaying = false;
   bool _isWindPlaying = false;
   bool _isMusicPlaying = false;
@@ -37,13 +40,14 @@ class _ZenSoundMixerViewState extends ConsumerState<ZenSoundMixerView>
   void initState() {
     super.initState();
 
-    // Inizializza i lettori audio indipendenti per il mixer
-    _waterPlayer = AudioPlayer();
-    _windPlayer = AudioPlayer();
-    _musicPlayer = AudioPlayer();
+    // Disabilita l'attivazione automatica per giocatore singolo così i 3 flussi
+    // possono suonare simultaneamente sulla AudioSession condivisa.
+    _waterPlayer = AudioPlayer(handleAudioSessionActivation: false);
+    _windPlayer = AudioPlayer(handleAudioSessionActivation: false);
+    _musicPlayer = AudioPlayer(handleAudioSessionActivation: false);
 
-    // Configura i loop
-    _initPlayers();
+    // Configura sessione e asset in modo deterministico attendibile dai tap
+    _initFuture = _initPlayers();
 
     // Animazioni di atmosfera
     _rotationController = AnimationController(
@@ -69,8 +73,7 @@ class _ZenSoundMixerViewState extends ConsumerState<ZenSoundMixerView>
         AudioSessionConfiguration(
           avAudioSessionCategory: AVAudioSessionCategory.playback,
           avAudioSessionCategoryOptions:
-              AVAudioSessionCategoryOptions.mixWithOthers |
-                  AVAudioSessionCategoryOptions.defaultToSpeaker,
+              AVAudioSessionCategoryOptions.mixWithOthers,
           avAudioSessionMode: AVAudioSessionMode.defaultMode,
           avAudioSessionRouteSharingPolicy:
               AVAudioSessionRouteSharingPolicy.defaultPolicy,
@@ -79,34 +82,47 @@ class _ZenSoundMixerViewState extends ConsumerState<ZenSoundMixerView>
             contentType: AndroidAudioContentType.music,
             usage: AndroidAudioUsage.media,
           ),
-          androidAudioFocusGainType: AndroidAudioFocusGainType.gain,
-          androidWillPauseWhenDucked: true,
+          androidAudioFocusGainType:
+              AndroidAudioFocusGainType.gainTransientMayDuck,
+          androidWillPauseWhenDucked: false,
         ),
       );
 
       if (!mounted) return;
-      await _waterPlayer.setAsset('assets/audio/ambient/acqua.mp3');
+      await Future.wait([
+        _preparePlayer(
+          _waterPlayer,
+          'assets/audio/ambient/acqua.mp3',
+          _waterVolume,
+        ),
+        _preparePlayer(
+          _windPlayer,
+          'assets/audio/ambient/vento.m4a',
+          _windVolume,
+        ),
+        _preparePlayer(
+          _musicPlayer,
+          'assets/audio/ambient/musica_eterea.m4a',
+          _musicVolume,
+        ),
+      ]);
       if (!mounted) return;
-      await _waterPlayer.setLoopMode(LoopMode.one);
-      if (!mounted) return;
-      await _waterPlayer.setVolume(_clampVolume(_waterVolume));
-
-      if (!mounted) return;
-      await _windPlayer.setAsset('assets/audio/ambient/vento.m4a');
-      if (!mounted) return;
-      await _windPlayer.setLoopMode(LoopMode.one);
-      if (!mounted) return;
-      await _windPlayer.setVolume(_clampVolume(_windVolume));
-
-      if (!mounted) return;
-      await _musicPlayer.setAsset('assets/audio/ambient/musica_eterea.m4a');
-      if (!mounted) return;
-      await _musicPlayer.setLoopMode(LoopMode.one);
-      if (!mounted) return;
-      await _musicPlayer.setVolume(_clampVolume(_musicVolume));
+      _isInitialized = true;
     } catch (e) {
       debugPrint('[ZenSoundMixerView] Errore inizializzazione player: $e');
     }
+  }
+
+  Future<void> _preparePlayer(
+    AudioPlayer player,
+    String assetPath,
+    double volume,
+  ) async {
+    await player.setAsset(assetPath);
+    if (!mounted) return;
+    await player.setLoopMode(LoopMode.one);
+    if (!mounted) return;
+    await player.setVolume(_clampVolume(volume));
   }
 
   @override
@@ -119,68 +135,58 @@ class _ZenSoundMixerViewState extends ConsumerState<ZenSoundMixerView>
     super.dispose();
   }
 
-  Future<void> _toggleWater() async {
-    if (!mounted) return;
-    final nextState = !_isWaterPlaying;
+  Future<void> _toggleTrack({
+    required AudioPlayer player,
+    required bool currentlyPlaying,
+    required ValueChanged<bool> setPlayingState,
+  }) async {
+    await _initFuture;
+    if (!mounted || !_isInitialized) return;
+
+    final nextState = !currentlyPlaying;
+    setState(() => setPlayingState(nextState));
+
     if (nextState) {
       try {
         final session = await AudioSession.instance;
         await session.setActive(true);
       } catch (e) {
-        debugPrint('[ZenSoundMixerView] AudioSession error: $e');
+        debugPrint('[ZenSoundMixerView] AudioSession setActive error: $e');
+      }
+      try {
+        await player.play();
+      } catch (e) {
+        debugPrint('[ZenSoundMixerView] Errore play: $e');
+        if (mounted) {
+          setState(() => setPlayingState(false));
+        }
+      }
+    } else {
+      try {
+        await player.pause();
+      } catch (e) {
+        debugPrint('[ZenSoundMixerView] Errore pause: $e');
       }
     }
-    setState(() {
-      _isWaterPlaying = nextState;
-      if (_isWaterPlaying) {
-        _waterPlayer.play();
-      } else {
-        _waterPlayer.pause();
-      }
-    });
   }
 
-  Future<void> _toggleWind() async {
-    if (!mounted) return;
-    final nextState = !_isWindPlaying;
-    if (nextState) {
-      try {
-        final session = await AudioSession.instance;
-        await session.setActive(true);
-      } catch (e) {
-        debugPrint('[ZenSoundMixerView] AudioSession error: $e');
-      }
-    }
-    setState(() {
-      _isWindPlaying = nextState;
-      if (_isWindPlaying) {
-        _windPlayer.play();
-      } else {
-        _windPlayer.pause();
-      }
-    });
-  }
+  Future<void> _toggleWater() => _toggleTrack(
+        player: _waterPlayer,
+        currentlyPlaying: _isWaterPlaying,
+        setPlayingState: (v) => _isWaterPlaying = v,
+      );
 
-  Future<void> _toggleMusic() async {
-    if (!mounted) return;
-    final nextState = !_isMusicPlaying;
-    if (nextState) {
-      try {
-        final session = await AudioSession.instance;
-        await session.setActive(true);
-      } catch (e) {
-        debugPrint('[ZenSoundMixerView] AudioSession error: $e');
-      }
-    }
-    setState(() {
-      _isMusicPlaying = nextState;
-      if (_isMusicPlaying) {
-        _musicPlayer.play();
-      } else {
-        _musicPlayer.pause();
-      }
-    });
-  }
+  Future<void> _toggleWind() => _toggleTrack(
+        player: _windPlayer,
+        currentlyPlaying: _isWindPlaying,
+        setPlayingState: (v) => _isWindPlaying = v,
+      );
+
+  Future<void> _toggleMusic() => _toggleTrack(
+        player: _musicPlayer,
+        currentlyPlaying: _isMusicPlaying,
+        setPlayingState: (v) => _isMusicPlaying = v,
+      );
 
   @override
   Widget build(BuildContext context) {

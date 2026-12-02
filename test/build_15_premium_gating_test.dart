@@ -294,22 +294,23 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Verify Free paths exist
+      // Verify Free paths exist (Acqua, Generale, and Respirazione Aria)
       expect(find.text('Meditazione Generale (Gratis)'), findsOneWidget);
       expect(find.text('Percorso Acqua (Mattina)'), findsOneWidget);
       expect(find.text('Percorso Acqua (Pomeriggio)'), findsOneWidget);
       expect(find.text('Percorso Acqua (Sera)'), findsOneWidget);
+      expect(find.text('Respirazione Aria (Gratis)'), findsOneWidget);
 
       // Verify Premium paths exist
       expect(find.text('Percorso Aria (Meditazione)'), findsOneWidget);
       expect(find.text('Percorso Fuoco (Meditazione)'), findsOneWidget);
       expect(find.text('Percorso Terra (Meditazione)'), findsOneWidget);
 
-      // Scroll to and tap locked Respirazione Aria (Premium)
-      final ariaFinder = find.text('Respirazione Aria (Premium)');
-      await tester.ensureVisible(ariaFinder);
+      // Scroll to and tap locked Respirazione Fuoco (Premium)
+      final fuocoFinder = find.text('Respirazione Fuoco (Premium)');
+      await tester.ensureVisible(fuocoFinder);
       await tester.pumpAndSettle();
-      await tester.tap(ariaFinder);
+      await tester.tap(fuocoFinder);
       await tester.pumpAndSettle();
 
       expect(currentRoute, equals('/premium'));

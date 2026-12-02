@@ -17,23 +17,37 @@ void main() {
       expect(DailyQuotesService.quotes.length, equals(40));
     });
 
-    test('contains exactly 20 Guido thoughts and 20 spiritual masters', () {
-      final guidoQuotes = DailyQuotesService.quotes.where((q) => q.isGuidoThought).toList();
+    test('contains exactly 20 Raido thoughts and 20 spiritual masters', () {
+      final raidoQuotes = DailyQuotesService.quotes.where((q) => q.isGuidoThought).toList();
       final masterQuotes = DailyQuotesService.quotes.where((q) => !q.isGuidoThought).toList();
 
-      expect(guidoQuotes.length, equals(20));
+      expect(raidoQuotes.length, equals(20));
       expect(masterQuotes.length, equals(20));
 
-      for (final q in guidoQuotes) {
-        expect(q.author, equals('Guido'));
+      for (final q in raidoQuotes) {
+        expect(q.author, equals('Raido'));
         expect(q.text.isNotEmpty, isTrue);
+        expect(q.textEn.isNotEmpty, isTrue);
       }
 
       for (final q in masterQuotes) {
         expect(q.author.isNotEmpty, isTrue);
-        expect(q.author, isNot(equals('Guido')));
+        expect(q.author, isNot(equals('Raido')));
         expect(q.text.isNotEmpty, isTrue);
+        expect(q.textEn.isNotEmpty, isTrue);
       }
+    });
+
+    test('getDailyQuote returns English translation when isEnglish is true', () {
+      final date = DateTime(2026, 1, 1); // Day 0 -> Raido thought
+      final quoteIt = DailyQuotesService.getDailyQuote(date, false);
+      final quoteEn = DailyQuotesService.getDailyQuote(date, true);
+
+      expect(quoteIt.author, equals('Raido'));
+      expect(quoteEn.author, equals('Raido'));
+      expect(quoteIt.subtitle, equals('Il Respiro di Oggi'));
+      expect(quoteEn.subtitle, equals("Today's Breath"));
+      expect(quoteEn.text, isNot(equals(quoteIt.text)));
     });
 
     test('deterministic rotation returns quote based on day of year', () {

@@ -113,7 +113,7 @@ class SplashView extends ConsumerWidget {
                             .scale(begin: const Offset(0.8, 0.8)),
                         const SizedBox(height: 12),
                         Text(
-                              loc?.splashTitle ?? 'Guido',
+                              loc?.splashTitle ?? 'RAIDO',
                               style: Theme.of(context).textTheme.displaySmall
                                   ?.copyWith(
                                     fontWeight: FontWeight.w900,
