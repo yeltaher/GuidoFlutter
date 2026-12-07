@@ -503,31 +503,40 @@ class RaidoRuneWidget extends StatelessWidget {
             ),
           ),
 
-          // Anello interno con bagliore dell'elemento della scheda
+          // Anello interno con bordo dorato sottile (#D4A359) e logo ufficiale centrato
           Container(
-            width: 148,
-            height: 148,
+            width: 164,
+            height: 164,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: isDark
-                  ? const Color(0xFF101522).withValues(alpha: 0.72)
-                  : Colors.white.withValues(alpha: 0.72),
+                  ? const Color(0xFF101522).withValues(alpha: 0.78)
+                  : Colors.white.withValues(alpha: 0.85),
               border: Border.all(
-                color: accentColor.withValues(alpha: 0.48),
-                width: 1.2,
+                color: const Color(0xFFD4A359).withValues(alpha: 0.72),
+                width: 1.5,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFD4A359).withValues(alpha: isDark ? 0.16 : 0.12),
+                  blurRadius: 16,
+                  spreadRadius: 1,
+                ),
+              ],
             ),
-            padding: const EdgeInsets.all(24),
-            child: Image.asset(
-              'assets/images/logo_transparent.png',
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) => Center(
-                child: Text(
-                  'ᚱ',
-                  style: GoogleFonts.playfairDisplay(
-                    fontSize: 72,
-                    fontWeight: FontWeight.w800,
-                    color: haloColor,
+            padding: const EdgeInsets.all(14),
+            child: ClipOval(
+              child: Image.asset(
+                'assets/images/logo_transparent.png',
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => Center(
+                  child: Text(
+                    'ᚱ',
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 72,
+                      fontWeight: FontWeight.w800,
+                      color: haloColor,
+                    ),
                   ),
                 ),
               ),

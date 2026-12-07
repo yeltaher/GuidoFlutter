@@ -431,8 +431,8 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                           ),
                                           Text(
                                             isIt
-                                                ? "Video guida YouTube e 4 consigli di sicurezza"
-                                                : "YouTube video guide & 4 safety tips",
+                                                ? "Video istruzioni (IT / EN) e 4 consigli"
+                                                : "Watch VR Instructions (EN / IT) • 4 tips",
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: GoogleFonts.plusJakartaSans(
@@ -444,10 +444,65 @@ class _HomeJapandiTabState extends ConsumerState<HomeJapandiTab> {
                                         ],
                                       ),
                                     ),
-                                    Icon(
-                                      Icons.arrow_forward_ios_rounded,
-                                      size: 12,
-                                      color: accentColor,
+                                    const SizedBox(width: 6),
+                                    GestureDetector(
+                                      onTap: () => showVrHeadsetTutorialDialog(
+                                        context,
+                                        initialIsItalian: true,
+                                      ),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isIt
+                                              ? accentColor.withValues(alpha: 0.22)
+                                              : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: accentColor.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'IT',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: accentColor,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    GestureDetector(
+                                      onTap: () => showVrHeadsetTutorialDialog(
+                                        context,
+                                        initialIsItalian: false,
+                                      ),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: !isIt
+                                              ? accentColor.withValues(alpha: 0.22)
+                                              : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: accentColor.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'EN',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: accentColor,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),

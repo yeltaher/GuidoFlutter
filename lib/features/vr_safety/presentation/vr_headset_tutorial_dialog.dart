@@ -11,25 +11,54 @@ import '../../../core/database/settings_provider.dart';
 
 /// Mostra il dialogo in stile Japandi contenente il player YouTube in-app
 /// e la checklist dei 4 consigli di sicurezza per il visore VR Cardboard.
-Future<void> showVrHeadsetTutorialDialog(BuildContext context) {
+Future<void> showVrHeadsetTutorialDialog(
+  BuildContext context, {
+  bool? initialIsItalian,
+}) {
   return showDialog<void>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.6),
     barrierDismissible: true,
-    builder: (context) => const VrHeadsetTutorialDialog(),
+    builder: (context) => VrHeadsetTutorialDialog(
+      initialIsItalian: initialIsItalian,
+    ),
   );
 }
 
 class VrHeadsetTutorialDialog extends ConsumerStatefulWidget {
+  static const String italianVideoId = 'xFZ1qjz0elw';
+  static const String englishVideoId = 'xFZ1qjz0elw';
+
   final String videoId;
+  final bool? initialIsItalian;
 
   const VrHeadsetTutorialDialog({
     super.key,
-    this.videoId = 'xFZ1qjz0elw',
+    this.videoId = italianVideoId,
+    this.initialIsItalian,
   });
 
-  static Future<void> show(BuildContext context) =>
-      showVrHeadsetTutorialDialog(context);
+  static Future<void> show(
+    BuildContext context, {
+    bool? initialIsItalian,
+  }) =>
+      showVrHeadsetTutorialDialog(
+        context,
+        initialIsItalian: initialIsItalian,
+      );
+
+  /// Costruisce l'URL embed YouTube privacy-enhanced con parametri lingua e sottotitoli.
+  static String buildEmbedUrl({
+    required String videoId,
+    required bool isItalian,
+  }) {
+    final base =
+        'https://www.youtube-nocookie.com/embed/$videoId?playsinline=1&rel=0&modestbranding=1&controls=1&enablejsapi=1&origin=https://www.youtube-nocookie.com';
+    if (isItalian) {
+      return '$base&hl=it&cc_lang_pref=it';
+    }
+    return '$base&hl=en&cc_lang_pref=en&cc_load_policy=1';
+  }
 
   @override
   ConsumerState<VrHeadsetTutorialDialog> createState() =>
@@ -39,7 +68,48 @@ class VrHeadsetTutorialDialog extends ConsumerStatefulWidget {
 class _VrHeadsetTutorialDialogState
     extends ConsumerState<VrHeadsetTutorialDialog> {
   bool _isLoadingVideo = true;
+  late bool _selectedItalian;
   InAppWebViewController? _webViewController;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedItalian =
+        widget.initialIsItalian ?? (ref.read(settingsProvider).language == 0);
+  }
+
+  String get _activeVideoId {
+    if (widget.videoId != VrHeadsetTutorialDialog.italianVideoId) {
+      return widget.videoId;
+    }
+    return _selectedItalian
+        ? VrHeadsetTutorialDialog.italianVideoId
+        : VrHeadsetTutorialDialog.englishVideoId;
+  }
+
+  String get _activeEmbedUrl => VrHeadsetTutorialDialog.buildEmbedUrl(
+        videoId: _activeVideoId,
+        isItalian: _selectedItalian,
+      );
+
+  void _selectLanguage(bool isItalian) {
+    if (_selectedItalian == isItalian) return;
+    setState(() {
+      _selectedItalian = isItalian;
+      if (!_isTestEnvironment) {
+        _isLoadingVideo = true;
+      }
+    });
+    final nextUrl = _activeEmbedUrl;
+    _webViewController?.loadUrl(
+      urlRequest: URLRequest(
+        url: WebUri(nextUrl),
+        headers: {
+          'Referer': 'https://www.youtube-nocookie.com/',
+        },
+      ),
+    );
+  }
 
   bool get _isTestEnvironment {
     if (kIsWeb) return false;
@@ -54,13 +124,12 @@ class _VrHeadsetTutorialDialogState
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final isDark = settings.isDarkTheme;
-    final isIt = settings.language == 0;
+    final isIt = _selectedItalian;
     final accentColor = AppColors.getActiveAccentColor(isDark);
     final textColor = AppColors.getTextColor(isDark);
     final subTextColor = AppColors.getSubTextColor(isDark);
 
-    final embedUrl =
-        'https://www.youtube-nocookie.com/embed/${widget.videoId}?playsinline=1&rel=0&modestbranding=1&controls=1&enablejsapi=1&origin=https://www.youtube-nocookie.com';
+    final embedUrl = _activeEmbedUrl;
 
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
@@ -136,7 +205,58 @@ class _VrHeadsetTutorialDialogState
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
+
+              // Selettore lingua video & istruzioni IT / EN in stile Japandi
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    isIt ? "Lingua video & istruzioni" : "Video & instructions language",
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: subTextColor,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : Colors.black.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: accentColor.withValues(alpha: 0.28),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildLanguageChip(
+                          key: const Key('btn_tutorial_lang_it'),
+                          label: 'IT',
+                          selected: _selectedItalian,
+                          accentColor: accentColor,
+                          textColor: textColor,
+                          onTap: () => _selectLanguage(true),
+                        ),
+                        const SizedBox(width: 4),
+                        _buildLanguageChip(
+                          key: const Key('btn_tutorial_lang_en'),
+                          label: 'EN',
+                          selected: !_selectedItalian,
+                          accentColor: accentColor,
+                          textColor: textColor,
+                          onTap: () => _selectLanguage(false),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
 
               // Player YouTube In-App
               Container(
@@ -353,6 +473,37 @@ class _VrHeadsetTutorialDialogState
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLanguageChip({
+    Key? key,
+    required String label,
+    required bool selected,
+    required Color accentColor,
+    required Color textColor,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      key: key,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? accentColor : Colors.transparent,
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: selected ? Colors.white : textColor.withValues(alpha: 0.72),
+            letterSpacing: 0.5,
           ),
         ),
       ),

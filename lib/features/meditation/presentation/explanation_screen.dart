@@ -502,7 +502,7 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
                                 Text(
                                   isIt
                                       ? "Guida Visore & Tutorial Video"
-                                      : "Headset Guide & Video Tutorial",
+                                      : "Watch VR Instructions (EN / IT)",
                                   style: GoogleFonts.plusJakartaSans(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
@@ -511,7 +511,7 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
                                 ),
                                 Text(
                                   isIt
-                                      ? "Player YouTube in-app e 4 consigli di sicurezza"
+                                      ? "Player YouTube in-app (IT / EN) e 4 consigli di sicurezza"
                                       : "In-app YouTube player & 4 safety tips",
                                   style: GoogleFonts.plusJakartaSans(
                                     fontSize: 10.5,
@@ -522,10 +522,25 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
                               ],
                             ),
                           ),
-                          Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 13,
-                            color: accentColor,
+                          const SizedBox(width: 8),
+                          _buildTutorialLangChip(
+                            label: 'IT',
+                            selected: isIt,
+                            accentColor: accentColor,
+                            onTap: () => showVrHeadsetTutorialDialog(
+                              context,
+                              initialIsItalian: true,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          _buildTutorialLangChip(
+                            label: 'EN',
+                            selected: !isIt,
+                            accentColor: accentColor,
+                            onTap: () => showVrHeadsetTutorialDialog(
+                              context,
+                              initialIsItalian: false,
+                            ),
                           ),
                         ],
                       ),
@@ -601,6 +616,40 @@ class _ExplanationScreenState extends ConsumerState<ExplanationScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildTutorialLangChip({
+    required String label,
+    required bool selected,
+    required Color accentColor,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected
+              ? accentColor.withValues(alpha: 0.25)
+              : Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected
+                ? accentColor
+                : Colors.white.withValues(alpha: 0.24),
+            width: 1.0,
+          ),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w800,
+            color: selected ? accentColor : Colors.white.withValues(alpha: 0.85),
+          ),
+        ),
       ),
     );
   }

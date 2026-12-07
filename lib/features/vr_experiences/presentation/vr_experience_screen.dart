@@ -64,9 +64,12 @@ class VrExperienceScreenState extends ConsumerState<VrExperienceScreen> {
   Timer? _loadingWatchdogTimer;
   Timer? _loadingFallbackTimer;
   Timer? _reloadRetryTimer;
+  Timer? _initialRecenterStabilizationTimer;
   int _loadRetryCount = 0;
   StreamSubscription<OrientationEvent>? _rotationSubscription;
   int _lastSensorTimestampMs = 0;
+  bool _pendingInitialRecenter = false;
+  bool _hasReceivedFirstSensorSample = false;
 
   void _startLoadingWatchdog() {
     _loadingWatchdogTimer?.cancel();
@@ -99,6 +102,28 @@ class VrExperienceScreenState extends ConsumerState<VrExperienceScreen> {
 
   @visibleForTesting
   bool get isVrHeadsetPromptVisibleForTesting => _showVrHeadsetPrompt;
+
+  @visibleForTesting
+  bool get isVrModeForTesting => _isVrMode;
+
+  @visibleForTesting
+  bool get pendingInitialRecenterForTesting => _pendingInitialRecenter;
+
+  @visibleForTesting
+  bool get isSensorSubscriptionActiveForTesting => _rotationSubscription != null;
+
+  /// Converte gli angoli di Eulero di `flutter_rotation_sensor` (azimuth orario `-z`)
+  /// nella convenzione W3C `DeviceOrientationEvent` (`alpha` antiorario in `[0, 360)`).
+  @visibleForTesting
+  static ({double alpha, double beta, double gamma}) toW3cOrientation(
+    EulerAngles euler,
+  ) {
+    final azimuthDeg = euler.azimuth * 180.0 / math.pi;
+    final w3cAlpha = ((360.0 - azimuthDeg) % 360.0 + 360.0) % 360.0;
+    final w3cBeta = euler.pitch * 180.0 / math.pi;
+    final w3cGamma = euler.roll * 180.0 / math.pi;
+    return (alpha: w3cAlpha, beta: w3cBeta, gamma: w3cGamma);
+  }
 
   @visibleForTesting
   void simulateWebReadyForTesting() {
@@ -144,46 +169,87 @@ class VrExperienceScreenState extends ConsumerState<VrExperienceScreen> {
   }
 
   /// Avvia lo stream di campionamento dal sensore nativo di rotazione a ~60 Hz
-  /// e inoltra gli angoli di Eulero alla scena Three.js WebXR SOLO quando la modalità VR è attiva.
-  void _startNativeSensorStream() {
+  /// e inoltra gli angoli W3C alla scena Three.js WebXR SOLO quando la modalità VR è attiva.
+  void _startNativeSensorStream({bool pendingInitialRecenter = false}) {
     _rotationSubscription?.cancel();
-    if (!_isVrMode) return;
+    _rotationSubscription = null;
+    if (!_isVrMode || _showVrHeadsetPrompt) return;
+    if (pendingInitialRecenter) {
+      _pendingInitialRecenter = true;
+      _hasReceivedFirstSensorSample = false;
+    }
     if (!RotationSensor.isPlatformSupported) return;
 
     try {
       RotationSensor.coordinateSystem = CoordinateSystem.device();
       RotationSensor.samplingPeriod = const Duration(milliseconds: 16);
       _rotationSubscription = RotationSensor.orientationStream.listen((data) {
-        if (_webViewController == null || _isExiting || !_isVrMode) return;
+        if (_webViewController == null ||
+            _isExiting ||
+            !_isVrMode ||
+            _showVrHeadsetPrompt) {
+          return;
+        }
 
         // Limita il throughput verso il bridge JavaScript a max ~60 FPS
         final now = DateTime.now().millisecondsSinceEpoch;
         if (now - _lastSensorTimestampMs < 15) return;
         _lastSensorTimestampMs = now;
 
-        final alpha = (data.eulerAngles.azimuth * 180 / math.pi) % 360;
-        final beta = data.eulerAngles.pitch * 180 / math.pi;
-        final gamma = data.eulerAngles.roll * 180 / math.pi;
-
-        if (alpha.isNaN || beta.isNaN || gamma.isNaN) return;
+        final w3c = toW3cOrientation(data.eulerAngles);
+        if (w3c.alpha.isNaN || w3c.beta.isNaN || w3c.gamma.isNaN) return;
+        if (w3c.alpha.abs() <= 0.001 &&
+            w3c.beta.abs() <= 0.001 &&
+            w3c.gamma.abs() <= 0.001) {
+          return;
+        }
 
         _webViewController?.evaluateJavascript(
           source: 'if (window._guidoApplyNativeOrientation) { '
-                  '  window._guidoApplyNativeOrientation($alpha, $beta, $gamma); '
+                  '  window._guidoApplyNativeOrientation(${w3c.alpha}, ${w3c.beta}, ${w3c.gamma}); '
                   '} else if (window.GuidoVR && window.GuidoVR.setDeviceOrientation) { '
-                  '  window.GuidoVR.setDeviceOrientation($alpha, $beta, $gamma); '
+                  '  window.GuidoVR.setDeviceOrientation(${w3c.alpha}, ${w3c.beta}, ${w3c.gamma}); '
                   '}',
         );
+
+        if (!_hasReceivedFirstSensorSample) {
+          _hasReceivedFirstSensorSample = true;
+          if (_pendingInitialRecenter) {
+            _recenterVrView();
+          }
+        }
       });
     } catch (e) {
       debugPrint('[VrExperienceScreen] Errore avvio sensore rotazione: $e');
     }
   }
 
+  /// Schedula un ulteriore recenter dopo ~1.2s dall'ingresso VR per stabilizzare
+  /// l'orientamento una volta che l'utente ha inserito il telefono nel visore e si è appoggiato.
+  void _scheduleStabilizationRecenter() {
+    _initialRecenterStabilizationTimer?.cancel();
+    _initialRecenterStabilizationTimer = Timer(
+      const Duration(milliseconds: 1200),
+      () {
+        if (!mounted || _isExiting || !_isVrMode || _showVrHeadsetPrompt) {
+          return;
+        }
+        if (_hasReceivedFirstSensorSample) {
+          _recenterVrView();
+          _pendingInitialRecenter = false;
+        }
+      },
+    );
+  }
+
   /// Ferma e rilascia la sottoscrizione allo stream del sensore di rotazione
   void _stopNativeSensorStream() {
     _rotationSubscription?.cancel();
     _rotationSubscription = null;
+    _initialRecenterStabilizationTimer?.cancel();
+    _initialRecenterStabilizationTimer = null;
+    _pendingInitialRecenter = false;
+    _hasReceivedFirstSensorSample = false;
   }
 
   /// Imposta una luminosità hardware confortevole anti-abbagliamento per il visore (~0.38)
@@ -423,20 +489,19 @@ class VrExperienceScreenState extends ConsumerState<VrExperienceScreen> {
     });
     HapticFeedback.mediumImpact();
     _applyVrBrightness();
-    _startNativeSensorStream();
+    _startNativeSensorStream(pendingInitialRecenter: true);
     _webViewController?.evaluateJavascript(
       source: '''
         if (window.GuidoVR) {
           if (window.GuidoVR.setVRMode) window.GuidoVR.setVRMode(true);
           else if (window.GuidoVR.toggleVR) window.GuidoVR.toggleVR(true);
-          if (window.GuidoVR.recenter) window.GuidoVR.recenter();
           if (window.GuidoVR.resume) window.GuidoVR.resume();
           else if (window.GuidoVR.play) window.GuidoVR.play();
           else if (window.GuidoVR.start) window.GuidoVR.start();
         }
       ''',
     );
-    _recenterVrView();
+    _scheduleStabilizationRecenter();
   }
 
   /// L'utente sceglie di tornare/rimanere in 2D senza visore
@@ -771,7 +836,8 @@ class VrExperienceScreenState extends ConsumerState<VrExperienceScreen> {
           });
           if (isVr) {
             if (!_showVrHeadsetPrompt) {
-              _startNativeSensorStream();
+              _startNativeSensorStream(pendingInitialRecenter: true);
+              _scheduleStabilizationRecenter();
             }
             _applyVrBrightness();
           } else {
@@ -831,6 +897,7 @@ class VrExperienceScreenState extends ConsumerState<VrExperienceScreen> {
   @override
   void dispose() {
     _stopNativeSensorStream();
+    _initialRecenterStabilizationTimer?.cancel();
     _wakelockKeepAliveTimer?.cancel();
     _serverPollTimer?.cancel();
     _loadingWatchdogTimer?.cancel();
@@ -1086,11 +1153,19 @@ class VrExperienceScreenState extends ConsumerState<VrExperienceScreen> {
                           navigator.wakeLock.request('screen').catch(function(){});
                         }
 
-                        if (screen.orientation && typeof screen.orientation.angle === 'undefined') {
-                          Object.defineProperty(screen.orientation, 'angle', { get: function() { return 90; } });
-                        }
-                        if (!window.screen.orientation) {
-                          window.screen.orientation = { angle: (window.innerWidth > window.innerHeight ? 90 : 0) };
+                        var fallbackAngle = (typeof window.orientation === 'number')
+                          ? window.orientation
+                          : (window.innerWidth > window.innerHeight ? 90 : 0);
+                        if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle !== 'number') {
+                          try {
+                            Object.defineProperty(window.screen.orientation, 'angle', {
+                              get: function() { return fallbackAngle; }
+                            });
+                          } catch (e) {}
+                        } else if (window.screen && !window.screen.orientation) {
+                          try {
+                            window.screen.orientation = { angle: fallbackAngle };
+                          } catch (e) {}
                         }
 
                         // Rimuovi immediatamente eventuali overlay di blocco (#start-overlay, #audio-gate)
@@ -1164,68 +1239,119 @@ class VrExperienceScreenState extends ConsumerState<VrExperienceScreen> {
                 ),
               ),
 
-            // 2. HUD Minimalista Japandi Uniforme per TUTTE le Meditazioni e Respirazioni:
-            // Angolo in alto a sinistra: Pulsante Esci
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 14, left: 14),
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: _buildHudIconButton(
-                    icon: Icons.close_rounded,
-                    tooltip: 'Esci',
-                    onPressed: _isSessionCompleted ? _handleExitSession : _handleExitAttempt,
+            // 2. HUD Minimalista Japandi Uniforme per la modalità 2D:
+            // In modalità VR (_isVrMode == true), la barra superiore 2D viene nascosta perché
+            // l'utente utilizza i pulsanti stereoscopici gaze 3D in-scene (RICENTRA, RIPETI, ESCI).
+            if (!_isVrMode) ...[
+              // Angolo in alto a sinistra: Pulsante Esci
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 14, left: 14),
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: _buildHudIconButton(
+                      icon: Icons.close_rounded,
+                      tooltip: 'Esci',
+                      onPressed: _isSessionCompleted ? _handleExitSession : _handleExitAttempt,
+                    ),
                   ),
                 ),
               ),
-            ),
 
-            // Angolo in alto a destra: Barra controlli uniforme (Pausa/Play, Audio, Ricalibra Centro, Modalità VR)
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 14, right: 14),
-                child: Align(
-                  alignment: Alignment.topRight,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _buildHudIconButton(
-                        icon: _isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                        tooltip: _isPaused ? 'Riprendi' : 'Pausa',
-                        isActive: _isPaused,
-                        activeColor: AppColors.goldAccent,
-                        onPressed: _togglePlayPause,
-                      ),
-                      const SizedBox(width: 10),
-                      _buildHudIconButton(
-                        icon: _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                        tooltip: _isMuted ? 'Riattiva Audio' : 'Muto',
-                        isActive: _isMuted,
-                        activeColor: AppColors.goldAccent,
-                        onPressed: _toggleMute,
-                      ),
-                      const SizedBox(width: 10),
-                      _buildHudIconButton(
-                        icon: Icons.explore_rounded,
-                        tooltip: 'Ricalibra Centro',
-                        activeColor: AppColors.goldAccent,
-                        isActive: _isVrMode,
-                        onPressed: _recenterVrView,
-                      ),
-                      const SizedBox(width: 10),
-                      _buildHudIconButton(
-                        key: const Key('btn_hud_vr_mode'),
-                        icon: Icons.view_in_ar_rounded,
-                        tooltip: 'Modalità VR',
-                        activeColor: AppColors.goldAccent,
-                        isActive: _isVrMode,
-                        onPressed: _toggleVrMode,
-                      ),
-                    ],
+              // Angolo in alto a destra: Barra controlli uniforme (Pausa/Play, Audio, Ricalibra Centro, Modalità VR)
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 14, right: 14),
+                  child: Align(
+                    alignment: Alignment.topRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildHudIconButton(
+                          icon: _isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                          tooltip: _isPaused ? 'Riprendi' : 'Pausa',
+                          isActive: _isPaused,
+                          activeColor: AppColors.goldAccent,
+                          onPressed: _togglePlayPause,
+                        ),
+                        const SizedBox(width: 10),
+                        _buildHudIconButton(
+                          icon: _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                          tooltip: _isMuted ? 'Riattiva Audio' : 'Muto',
+                          isActive: _isMuted,
+                          activeColor: AppColors.goldAccent,
+                          onPressed: _toggleMute,
+                        ),
+                        const SizedBox(width: 10),
+                        _buildHudIconButton(
+                          icon: Icons.explore_rounded,
+                          tooltip: 'Ricalibra Centro',
+                          activeColor: AppColors.goldAccent,
+                          isActive: _isVrMode,
+                          onPressed: _recenterVrView,
+                        ),
+                        const SizedBox(width: 10),
+                        _buildHudIconButton(
+                          key: const Key('btn_hud_vr_mode'),
+                          icon: Icons.view_in_ar_rounded,
+                          tooltip: 'Modalità VR',
+                          activeColor: AppColors.goldAccent,
+                          isActive: _isVrMode,
+                          onPressed: _toggleVrMode,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
+            ] else if (!_showVrHeadsetPrompt && !_isSessionCompleted)
+              // Controllo touch di emergenza discreto in basso in modalità VR (in aggiunta a PopScope)
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const Key('btn_vr_emergency_exit'),
+                        onTap: _handleExitAttempt,
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.42),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.close_rounded,
+                                size: 14,
+                                color: Colors.white.withValues(alpha: 0.78),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                settings.language == 0 ? 'Esci VR' : 'Exit VR',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white.withValues(alpha: 0.78),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
 
             // 3. Loading Overlay Elegante con dissolvenza Japandi
             IgnorePointer(

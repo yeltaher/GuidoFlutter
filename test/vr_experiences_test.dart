@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:flutter_rotation_sensor/flutter_rotation_sensor.dart';
 import 'package:guido/features/vr_experiences/domain/vr_experience_type.dart';
 import 'package:guido/features/vr_experiences/application/local_vr_server_service.dart';
 import 'package:guido/core/session/zen_session_dto.dart';
@@ -1371,12 +1372,16 @@ void main() {
 
         // 2. Moltiplicazione per _q1 (-PI/2 attorno ad X) e _q0 (-orient attorno a Z)
         expect(
-          content.contains('_q1') && content.contains('camera.quaternion.multiply(_q1)'),
+          content.contains('_q1') &&
+              (content.contains('camera.quaternion.multiply(_q1)') ||
+                  content.contains('outQuat.multiply(_q1)')),
           isTrue,
           reason: '$dir must multiply by _q1 to align camera forward vector',
         );
         expect(
-          content.contains('_q0') && content.contains('camera.quaternion.multiply(_q0)'),
+          content.contains('_q0') &&
+              (content.contains('camera.quaternion.multiply(_q0)') ||
+                  content.contains('outQuat.multiply(_q0)')),
           isTrue,
           reason: '$dir must multiply by _q0 to compensate screen orientation',
         );
@@ -1604,7 +1609,9 @@ void main() {
       expect(fuoco.contains('CAM_INIT_POS_Z: 6.8'), isTrue);
     });
 
-    testWidgets('VrExperienceScreen displays Recenter button when in VR mode', (tester) async {
+    testWidgets(
+        'VrExperienceScreen hides 2D top HUD buttons in VR mode and keeps them visible in 2D mode',
+        (tester) async {
       tester.view.physicalSize = const Size(2400, 1080);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -1638,13 +1645,62 @@ void main() {
 
       await tester.pump();
 
-      // Recenter button is visible in VR mode
-      final recenterBtn = find.byTooltip('Ricalibra Centro');
-      expect(recenterBtn, findsOneWidget);
+      // In VR mode, top 2D HUD buttons are hidden to prevent Cardboard diplopia
+      expect(find.byTooltip('Esci'), findsNothing);
+      expect(find.byTooltip('Pausa'), findsNothing);
+      expect(find.byTooltip('Muto'), findsNothing);
+      expect(find.byTooltip('Ricalibra Centro'), findsNothing);
+      expect(find.byKey(const Key('btn_hud_vr_mode')), findsNothing);
 
-      // Tap on recenter button triggers haptic feedback without exception
-      await tester.tap(recenterBtn, warnIfMissed: false);
-      await tester.pump();
+      // Confirm VR headset insertion
+      await tester.tap(find.byKey(const Key('btn_vr_prompt_start_vr')));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final state =
+          tester.state<VrExperienceScreenState>(find.byType(VrExperienceScreen));
+      expect(state.isVrModeForTesting, isTrue);
+      // Pending initial recenter waits for real sensor sample instead of zero recenter
+      expect(state.pendingInitialRecenterForTesting, isTrue);
+      // Discreet emergency exit pill is present in VR
+      expect(find.byKey(const Key('btn_vr_emergency_exit')), findsOneWidget);
+      // Top 2D HUD buttons remain hidden in VR
+      expect(find.byTooltip('Ricalibra Centro'), findsNothing);
+
+      // Clean up stabilization timer before teardown
+      await tester.pump(const Duration(milliseconds: 1300));
+    });
+
+    test('VrExperienceScreenState.toW3cOrientation converts clockwise azimuth to counter-clockwise W3C alpha', () {
+      const pi = 3.141592653589793;
+
+      final north = VrExperienceScreenState.toW3cOrientation(
+        EulerAngles(0.0, 0.0, 0.0),
+      );
+      expect(north.alpha, closeTo(0.0, 1e-4));
+      expect(north.beta, closeTo(0.0, 1e-4));
+      expect(north.gamma, closeTo(0.0, 1e-4));
+
+      // Turning right (East, azimuth = +90 deg) -> W3C alpha = 270 deg
+      final east = VrExperienceScreenState.toW3cOrientation(
+        EulerAngles(pi / 2, pi / 4, -pi / 2),
+      );
+      expect(east.alpha, closeTo(270.0, 1e-4));
+      expect(east.beta, closeTo(45.0, 1e-4));
+      expect(east.gamma, closeTo(-90.0, 1e-4));
+
+      // Turning left (West, azimuth = +270 deg) -> W3C alpha = 90 deg
+      final west = VrExperienceScreenState.toW3cOrientation(
+        EulerAngles(3 * pi / 2, 0.0, 0.0),
+      );
+      expect(west.alpha, closeTo(90.0, 1e-4));
+    });
+
+    test('VrExperienceScreen keeps gyroscope disabled in 2D mode and avoids synchronous zero-recenter race', () {
+      final content = File('lib/features/vr_experiences/presentation/vr_experience_screen.dart').readAsStringSync();
+      expect(content.contains('if (!_isVrMode || _showVrHeadsetPrompt) return;'), isTrue);
+      expect(content.contains('_pendingInitialRecenter = true'), isTrue);
+      expect(content.contains('toW3cOrientation(data.eulerAngles)'), isTrue);
+      expect(content.contains("typeof window.orientation === 'number'"), isTrue);
     });
 
     test('VrExperienceScreen enforces zero-caching and cache-busting', () {
@@ -2047,6 +2103,8 @@ void main() {
       expect(find.byKey(const Key('vr_headset_prompt_overlay')), findsOneWidget);
       expect(find.byKey(const Key('btn_vr_prompt_start_vr')), findsOneWidget);
       expect(state.isVrHeadsetPromptVisibleForTesting, isTrue);
+      // In 2D mode, native sensor subscription must remain disabled
+      expect(state.isSensorSubscriptionActiveForTesting, isFalse);
     });
 
     test('All 8 Experiences Dual-Voice and Audio Balance Quality Gate', () {

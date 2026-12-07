@@ -1034,8 +1034,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                             ),
                             Text(
                               isItalian
-                                  ? "Player YouTube in-app e consigli"
-                                  : "In-app YouTube player & safety tips",
+                                  ? "Player YouTube in-app (IT / EN) e consigli"
+                                  : "Watch VR Instructions (EN / IT) & safety tips",
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,

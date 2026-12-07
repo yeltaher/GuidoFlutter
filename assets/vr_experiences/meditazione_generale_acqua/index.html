@@ -611,12 +611,20 @@
 
     // 3D VR Subtitle Billboard & Gaze Reticle
     let billboardMesh, billboardCanvas, billboardContext, billboardTexture;
-    let vrReticleMesh, vrReticleProgressMesh;
+    let vrReticleMesh, vrReticleProgressMesh, vrReticleProgressMat;
     let vrCompletionPopupGroup;
+    let vrInSessionMenuGroup = null;
+    let vrMenuFrontDirX = 0.0, vrMenuFrontDirZ = -1.0;
     let gazeInteractables = [];
     let currentGazeTarget = null;
     let gazeDwellTimer = 0.0;
+    let gazeCooldownTimer = 0.0;
     const GAZE_DWELL_THRESHOLD = 1.50; // 1.5 seconds dwell to trigger
+    const GAZE_COOLDOWN_SEC = 1.20;
+    const _gazeOrigin = new THREE.Vector3();
+    const _gazeForwardDir = new THREE.Vector3();
+    const _vrMenuCamPos = new THREE.Vector3();
+    const _vrMenuCamDir = new THREE.Vector3();
 
     // Pre-allocated vectors & quaternions for zero-GC 60/120 FPS loop
     const _vZero = new THREE.Vector3(0, 0, 0);
@@ -705,9 +713,10 @@
       buildVFX4LightTunnelAndFutureFears();
       buildVFX5EnergySphereAndMantle();
 
-      // 3D VR Subtitle Billboard, Reticle & 3D Completion Popup
+      // 3D VR Subtitle Billboard, Reticle, In-Session Menu & Completion Popup
       build3DSubtitleBillboard();
       initVRReticle();
+      buildVRInSessionMenu();
       buildVRCompletionPopup();
 
       initControls();
@@ -2484,18 +2493,42 @@
         depthWrite: false
       });
       vrReticleMesh = new THREE.Mesh(reticleGeo, reticleMat);
+      vrReticleMesh.renderOrder = 9999;
       vrReticleMesh.position.set(0, 0, -2.4); // 2.4 meters matching completion popup focal depth
+      vrReticleMesh.visible = false;
 
-      // Radial Dwell Progress Ring
-      const progressGeo = new THREE.RingGeometry(0.031, 0.041, 32, 1, 0, 0);
-      const progressMat = new THREE.MeshBasicMaterial({
-        color: 0x10b981,
+      // Zero-GC Shader Radial Dwell Progress Ring
+      const progressGeo = new THREE.RingGeometry(0.032, 0.044, 48);
+      vrReticleProgressMat = new THREE.ShaderMaterial({
         transparent: true,
-        opacity: 0.95,
         depthTest: false,
-        depthWrite: false
+        depthWrite: false,
+        uniforms: {
+          uProgress: { value: 0.0 },
+          uColor: { value: new THREE.Color(0x10b981) }
+        },
+        vertexShader: `
+          varying vec2 vPos;
+          void main() {
+            vPos = position.xy;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uProgress;
+          uniform vec3 uColor;
+          varying vec2 vPos;
+          void main() {
+            if (uProgress <= 0.005) discard;
+            float angle = atan(vPos.x, vPos.y);
+            if (angle < 0.0) angle += 6.28318530718;
+            if ((angle / 6.28318530718) > uProgress) discard;
+            gl_FragColor = vec4(uColor, 0.96);
+          }
+        `
       });
-      vrReticleProgressMesh = new THREE.Mesh(progressGeo, progressMat);
+      vrReticleProgressMesh = new THREE.Mesh(progressGeo, vrReticleProgressMat);
+      vrReticleProgressMesh.renderOrder = 9999;
       vrReticleProgressMesh.position.set(0, 0, -2.39);
       vrReticleProgressMesh.visible = false;
 
@@ -2504,14 +2537,134 @@
     }
 
     function setReticleProgress(progressFraction) {
-      if (!vrReticleProgressMesh) return;
-      if (progressFraction <= 0.01) {
-        vrReticleProgressMesh.visible = false;
-        return;
+      if (!vrReticleProgressMesh || !vrReticleProgressMat) return;
+      const p = Math.max(0.0, Math.min(1.0, progressFraction));
+      vrReticleProgressMat.uniforms.uProgress.value = p;
+      vrReticleProgressMesh.visible = p > 0.01;
+      if (vrReticleMesh) {
+        const s = 1.0 + p * 0.25;
+        vrReticleMesh.scale.set(s, s, 1.0);
       }
-      vrReticleProgressMesh.visible = true;
-      vrReticleProgressMesh.geometry.dispose();
-      vrReticleProgressMesh.geometry = new THREE.RingGeometry(0.031, 0.041, 32, 1, 0, progressFraction * Math.PI * 2.0);
+    }
+
+    function isObjectHierarchyVisible(obj) {
+      let cur = obj;
+      while (cur) {
+        if (!cur.visible) return false;
+        cur = cur.parent;
+      }
+      return true;
+    }
+
+    function updateVRInSessionMenuAnchorFromCamera() {
+      if (!camera) return;
+      if (cameraRig) cameraRig.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+      camera.getWorldDirection(_vrMenuCamDir);
+      _vrMenuCamDir.y = 0;
+      if (_vrMenuCamDir.lengthSq() > 1e-5) {
+        _vrMenuCamDir.normalize();
+        vrMenuFrontDirX = _vrMenuCamDir.x;
+        vrMenuFrontDirZ = _vrMenuCamDir.z;
+      } else {
+        vrMenuFrontDirX = 0.0;
+        vrMenuFrontDirZ = -1.0;
+      }
+      updateVRInSessionMenuPosition();
+    }
+
+    function updateVRInSessionMenuPosition() {
+      if (!vrInSessionMenuGroup || !camera) return;
+      camera.getWorldPosition(_vrMenuCamPos);
+      const dist = 2.6;
+      const elevRad = THREE.MathUtils.degToRad(26.0);
+      const horizDist = dist * Math.cos(elevRad);
+      const vertOffset = dist * Math.sin(elevRad);
+      vrInSessionMenuGroup.position.set(
+        _vrMenuCamPos.x + vrMenuFrontDirX * horizDist,
+        _vrMenuCamPos.y + vertOffset,
+        _vrMenuCamPos.z + vrMenuFrontDirZ * horizDist
+      );
+      vrInSessionMenuGroup.lookAt(_vrMenuCamPos);
+    }
+
+    function buildVRInSessionMenu() {
+      if (vrInSessionMenuGroup) return vrInSessionMenuGroup;
+      vrInSessionMenuGroup = new THREE.Group();
+      vrInSessionMenuGroup.name = 'VR_InSession_Menu';
+      vrInSessionMenuGroup.visible = false;
+
+      // Subtle translucent glassmorphic pill bar background
+      const barCanvas = document.createElement('canvas');
+      barCanvas.width = 1024;
+      barCanvas.height = 200;
+      const barCtx = barCanvas.getContext('2d');
+      barCtx.fillStyle = 'rgba(7, 16, 32, 0.76)';
+      barCtx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+      barCtx.lineWidth = 4;
+      barCtx.beginPath();
+      barCtx.roundRect(8, 8, 1008, 184, 44);
+      barCtx.fill();
+      barCtx.stroke();
+
+      const barTex = new THREE.CanvasTexture(barCanvas);
+      barTex.minFilter = THREE.LinearFilter;
+      barTex.magFilter = THREE.LinearFilter;
+      barTex.generateMipmaps = false;
+      const barMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.92, 0.36),
+        new THREE.MeshBasicMaterial({ map: barTex, transparent: true, depthTest: false, depthWrite: false })
+      );
+      barMesh.renderOrder = 9997;
+      vrInSessionMenuGroup.add(barMesh);
+
+      function makeMenuBtn(label, bgHex, borderHex, xPos, actionType) {
+        const c = document.createElement('canvas');
+        c.width = 384;
+        c.height = 160;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bgHex;
+        ctx.strokeStyle = borderHex;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.roundRect(10, 10, 364, 140, 28);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 42px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 192, 80);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.generateMipmaps = false;
+        const mat = new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          opacity: 0.88,
+          depthTest: false,
+          depthWrite: false
+        });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.24), mat);
+        mesh.renderOrder = 9998;
+        mesh.position.set(xPos, 0, 0.02);
+        mesh.userData = { isGazeTarget: true, action: actionType, baseOpacity: 0.88 };
+        gazeInteractables.push(mesh);
+        return mesh;
+      }
+
+      const btnRecenter = makeMenuBtn(isEnglish ? 'RECENTER' : 'RICENTRA', 'rgba(56, 189, 248, 0.30)', 'rgba(125, 211, 252, 0.80)', -0.60, 'recenter');
+      const btnRestart = makeMenuBtn(isEnglish ? 'RESTART' : 'RIPETI', 'rgba(16, 185, 129, 0.30)', 'rgba(110, 231, 183, 0.80)', 0.0, 'restart');
+      const btnExit = makeMenuBtn(isEnglish ? 'EXIT' : 'ESCI', 'rgba(239, 68, 68, 0.34)', 'rgba(252, 165, 165, 0.80)', 0.60, 'exit');
+      vrInSessionMenuGroup.add(btnRecenter);
+      vrInSessionMenuGroup.add(btnRestart);
+      vrInSessionMenuGroup.add(btnExit);
+
+      scene.add(vrInSessionMenuGroup);
+      return vrInSessionMenuGroup;
     }
 
     /* --- 11. IN-VR 3D COMPLETION POPUP (Cardboard Safe Gaze-Dwell Interaction) --- */
@@ -3037,14 +3190,9 @@
         }
       }
 
-      // 3D VR Billboard (Visible only in VR Mode)
+      // 3D VR Billboard permanently hidden (subtitles shown only in 2D DOM)
       if (billboardMesh) {
-        if (state.isVRMode && activeText) {
-          billboardMesh.visible = true;
-          update3DSubtitle(activeText);
-        } else {
-          billboardMesh.visible = false;
-        }
+        billboardMesh.visible = false;
       }
     }
 
@@ -3239,6 +3387,7 @@
     }
 
     function showVRCompletionPopup() {
+      if (vrInSessionMenuGroup) vrInSessionMenuGroup.visible = false;
       if (vrCompletionPopupGroup) {
         positionVRPopupInFrontOfCamera(vrCompletionPopupGroup, 2.4);
         vrCompletionPopupGroup.visible = true;
@@ -3247,9 +3396,11 @@
 
     function hideVRCompletionPopup() {
       if (vrCompletionPopupGroup) vrCompletionPopupGroup.visible = false;
+      if (vrInSessionMenuGroup) vrInSessionMenuGroup.visible = !!state.isVRMode;
     }
 
     function exitExperience() {
+      notifyFlutter('onExitRequested', { duration: state.currentTime });
       notifyFlutter('onExit', { duration: state.currentTime });
       if (window.history.length > 1) {
         window.history.back();
@@ -3262,15 +3413,28 @@
     function setVRMode(enable) {
       state.isVRMode = !!enable;
       if (state.isVRMode) {
+        hasReceivedOrientationSample = false;
+        deviceOrientationEnabled = false;
         hasAutoCenteredVR = false;
+        pendingAutoCenterVR = true;
+        vrYawOffsetRad = 0;
+        vrPitchOffsetRad = 0;
+        vrMenuFrontDirX = 0.0;
+        vrMenuFrontDirZ = -1.0;
         targetYaw = 0;
         targetPitch = 0;
         yawAngle = 0;
         pitchAngle = 0;
+        updateCameraRotation();
         document.body.classList.add('vr-active');
         if (vrOverlay) vrOverlay.classList.add('active');
         if (vrReticleMesh) vrReticleMesh.visible = true;
+        if (billboardMesh) billboardMesh.visible = false;
         if (hudSubtitles) hudSubtitles.classList.remove('visible');
+        if (vrInSessionMenuGroup) {
+          vrInSessionMenuGroup.visible = !state.isCompleted;
+          updateVRInSessionMenuAnchorFromCamera();
+        }
         requestDeviceOrientationPermission();
         if (screen.orientation && screen.orientation.lock) {
           screen.orientation.lock('landscape').catch(() => {});
@@ -3281,6 +3445,11 @@
         }
       } else {
         deviceOrientationEnabled = false;
+        hasReceivedOrientationSample = false;
+        hasAutoCenteredVR = false;
+        pendingAutoCenterVR = false;
+        vrYawOffsetRad = 0;
+        vrPitchOffsetRad = 0;
         targetYaw = 0;
         targetPitch = 0;
         yawAngle = 0;
@@ -3291,6 +3460,7 @@
         if (vrReticleMesh) vrReticleMesh.visible = false;
         if (vrReticleProgressMesh) vrReticleProgressMesh.visible = false;
         if (billboardMesh) billboardMesh.visible = false;
+        if (vrInSessionMenuGroup) vrInSessionMenuGroup.visible = false;
         hideVRCompletionPopup();
         if (screen.orientation && screen.orientation.unlock) {
           try { screen.orientation.unlock(); } catch (e) {}
@@ -3309,7 +3479,37 @@
     }
 
     function updateGazeInteraction(deltaSec) {
-      if (!state.isVRMode || !vrCompletionPopupGroup || !vrCompletionPopupGroup.visible || gazeInteractables.length === 0) {
+      if (!state.isVRMode || gazeInteractables.length === 0) {
+        setReticleProgress(0);
+        currentGazeTarget = null;
+        gazeDwellTimer = 0;
+        return;
+      }
+
+      if (gazeCooldownTimer > 0) {
+        gazeCooldownTimer = Math.max(0, gazeCooldownTimer - deltaSec);
+        setReticleProgress(0);
+        currentGazeTarget = null;
+        gazeDwellTimer = 0;
+        for (let i = 0; i < gazeInteractables.length; i++) {
+          const obj = gazeInteractables[i];
+          obj.scale.lerp(_vOne, 0.2);
+          if (obj.material && obj.userData.baseOpacity) obj.material.opacity = obj.userData.baseOpacity;
+        }
+        return;
+      }
+
+      const activeTargets = [];
+      for (let i = 0; i < gazeInteractables.length; i++) {
+        const obj = gazeInteractables[i];
+        if (isObjectHierarchyVisible(obj)) {
+          activeTargets.push(obj);
+        } else {
+          obj.scale.set(1, 1, 1);
+        }
+      }
+
+      if (activeTargets.length === 0) {
         setReticleProgress(0);
         currentGazeTarget = null;
         gazeDwellTimer = 0;
@@ -3318,22 +3518,49 @@
 
       if (cameraRig) cameraRig.updateMatrixWorld(true);
       if (camera) camera.updateMatrixWorld(true);
-      _raycaster.setFromCamera(_vZero, camera);
-      const intersects = _raycaster.intersectObjects(gazeInteractables, false);
+      camera.getWorldPosition(_gazeOrigin);
+      camera.getWorldDirection(_gazeForwardDir);
+      _raycaster.set(_gazeOrigin, _gazeForwardDir);
+      const intersects = _raycaster.intersectObjects(activeTargets, false);
 
-      if (intersects.length > 0 && intersects[0].object.userData.isGazeTarget) {
-        const target = intersects[0].object;
-        if (currentGazeTarget === target) {
+      let hovered = null;
+      if (intersects.length > 0 && intersects[0].object.userData && intersects[0].object.userData.isGazeTarget) {
+        hovered = intersects[0].object;
+      }
+
+      for (let i = 0; i < activeTargets.length; i++) {
+        const obj = activeTargets[i];
+        const isHov = (obj === hovered);
+        const sTarget = isHov ? 1.12 : 1.0;
+        obj.scale.x += (sTarget - obj.scale.x) * 0.2;
+        obj.scale.y += (sTarget - obj.scale.y) * 0.2;
+        if (obj.material && obj.userData.baseOpacity) {
+          obj.material.opacity = isHov ? 1.0 : obj.userData.baseOpacity;
+        }
+      }
+
+      if (hovered) {
+        if (currentGazeTarget === hovered) {
           gazeDwellTimer += deltaSec;
           const prog = Math.min(1.0, gazeDwellTimer / GAZE_DWELL_THRESHOLD);
           setReticleProgress(prog);
 
           if (gazeDwellTimer >= GAZE_DWELL_THRESHOLD) {
-            // Trigger Action!
             gazeDwellTimer = 0;
+            gazeCooldownTimer = GAZE_COOLDOWN_SEC;
+            currentGazeTarget = null;
             setReticleProgress(0);
-            const act = target.userData.action;
-            if (act === 'restart') {
+            const act = hovered.userData.action;
+            if (act === 'recenter') {
+              recenterView(true);
+            } else if (act === 'restart') {
+              hideVRCompletionPopup();
+              hide2DCompletionPopup();
+              hasEndedFade = false;
+              if (fadeInterval) { clearInterval(fadeInterval); fadeInterval = null; }
+              state.isCompleted = false;
+              if (audioMusicB) { try { audioMusicB.pause(); audioMusicB.currentTime = 0; audioMusicB.volume = 0.0; } catch(e) {} }
+              syncVolumes();
               seekExperience(0);
               playExperience();
             } else if (act === 'exit') {
@@ -3341,7 +3568,7 @@
             }
           }
         } else {
-          currentGazeTarget = target;
+          currentGazeTarget = hovered;
           gazeDwellTimer = 0;
           setReticleProgress(0);
         }
@@ -3358,13 +3585,30 @@
     let yawAngle = 0, pitchAngle = 0;
     let targetYaw = 0, targetPitch = 0;
     let deviceOrientationEnabled = false;
+    let hasReceivedOrientationSample = false;
+    let orientationListenerBound = false;
     let orientationAlpha = 0, orientationBeta = 0, orientationGamma = 0;
-    let vrAlphaOffset = 0;
+    let vrYawOffsetRad = 0;
+    let vrPitchOffsetRad = 0;
     let hasAutoCenteredVR = false;
+    let pendingAutoCenterVR = false;
     const _zee = new THREE.Vector3(0, 0, 1);
+    const _upAxis = new THREE.Vector3(0, 1, 0);
+    const _xAxis = new THREE.Vector3(1, 0, 0);
+    const _forwardVec = new THREE.Vector3();
+    const _vOne = new THREE.Vector3(1, 1, 1);
     const _euler = new THREE.Euler();
     const _q0 = new THREE.Quaternion();
     const _q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)); // -PI/2 around X
+    const _qDevice = new THREE.Quaternion();
+    const _qYawOffset = new THREE.Quaternion();
+    const _qPitchOffset = new THREE.Quaternion();
+
+    function isValidOrientationSample(a, b, g) {
+      if (a === null || a === undefined || b === null || b === undefined || g === null || g === undefined) return false;
+      if (!isFinite(a) || !isFinite(b) || !isFinite(g)) return false;
+      return (Math.abs(a) > 0.01 || Math.abs(b) > 0.01 || Math.abs(g) > 0.01);
+    }
 
     function getScreenOrientationAngle() {
       if (screen.orientation && typeof screen.orientation.angle === 'number') {
@@ -3379,17 +3623,59 @@
       return 0;
     }
 
+    function computeDeviceQuaternion(alphaDeg, betaDeg, gammaDeg, outQuat) {
+      const alphaRad = THREE.MathUtils.degToRad(alphaDeg);
+      const betaRad = THREE.MathUtils.degToRad(betaDeg);
+      const gammaRad = THREE.MathUtils.degToRad(gammaDeg);
+      const orientRad = THREE.MathUtils.degToRad(getScreenOrientationAngle());
+      _euler.set(betaRad, alphaRad, -gammaRad, 'YXZ');
+      outQuat.setFromEuler(_euler);
+      outQuat.multiply(_q1);
+      _q0.setFromAxisAngle(_zee, -orientRad);
+      outQuat.multiply(_q0);
+      return outQuat;
+    }
+
+    function calibrateVRFromCurrentOrientation(fromGazeMenu = false) {
+      if (!hasReceivedOrientationSample) {
+        pendingAutoCenterVR = true;
+        return false;
+      }
+      computeDeviceQuaternion(orientationAlpha, orientationBeta, orientationGamma, _qDevice);
+      _forwardVec.set(0, 0, -1).applyQuaternion(_qDevice);
+      const horizSq = _forwardVec.x * _forwardVec.x + _forwardVec.z * _forwardVec.z;
+      if (horizSq > 1e-4) {
+        vrYawOffsetRad = Math.atan2(_forwardVec.x, -_forwardVec.z);
+      }
+      if (!fromGazeMenu) {
+        const rawPitchRad = Math.asin(THREE.MathUtils.clamp(_forwardVec.y, -1, 1));
+        const maxComfort = THREE.MathUtils.degToRad(38);
+        if (Math.abs(rawPitchRad) <= THREE.MathUtils.degToRad(50)) {
+          vrPitchOffsetRad = THREE.MathUtils.clamp(-rawPitchRad, -maxComfort, maxComfort);
+        } else {
+          vrPitchOffsetRad = 0;
+        }
+      }
+      hasAutoCenteredVR = true;
+      pendingAutoCenterVR = false;
+      return true;
+    }
+
     function enableDeviceOrientation() {
+      if (orientationListenerBound) return;
+      orientationListenerBound = true;
       window.addEventListener('deviceorientation', (e) => {
         if (!state.isVRMode) return;
-        if (e && e.alpha !== null && e.alpha !== undefined && e.beta !== null && e.gamma !== null && (Math.abs(e.alpha) > 0.01 || Math.abs(e.beta) > 0.01 || Math.abs(e.gamma) > 0.01)) {
+        if (e && isValidOrientationSample(e.alpha, e.beta, e.gamma)) {
           deviceOrientationEnabled = true;
-          orientationAlpha = e.alpha;
-          orientationBeta = e.beta;
-          orientationGamma = e.gamma;
-          if (!hasAutoCenteredVR) {
-            vrAlphaOffset = -orientationAlpha;
-            hasAutoCenteredVR = true;
+          hasReceivedOrientationSample = true;
+          orientationAlpha = Number(e.alpha);
+          orientationBeta = Number(e.beta);
+          orientationGamma = Number(e.gamma);
+          if (!hasAutoCenteredVR || pendingAutoCenterVR) {
+            calibrateVRFromCurrentOrientation(false);
+            updateCameraRotation();
+            updateVRInSessionMenuAnchorFromCamera();
           }
         }
       }, true);
@@ -3408,14 +3694,24 @@
       }
     }
 
-    function recenterView() {
+    function recenterView(fromGazeMenu = false) {
       targetYaw = 0;
       targetPitch = 0;
       yawAngle = 0;
       pitchAngle = 0;
-      vrAlphaOffset = -orientationAlpha;
-      hasAutoCenteredVR = true;
+      if (state.isVRMode) {
+        if (hasReceivedOrientationSample) {
+          calibrateVRFromCurrentOrientation(!!fromGazeMenu);
+        } else {
+          pendingAutoCenterVR = true;
+          hasAutoCenteredVR = false;
+        }
+      } else {
+        vrYawOffsetRad = 0;
+        vrPitchOffsetRad = 0;
+      }
       updateCameraRotation();
+      updateVRInSessionMenuAnchorFromCamera();
     }
 
     function updateCameraRotation() {
@@ -3426,20 +3722,14 @@
       pitchAngle += (targetPitch - pitchAngle) * rotDamp;
 
       if (deviceOrientationEnabled && state.isVRMode) {
-        if (!hasAutoCenteredVR && (Math.abs(orientationAlpha) > 0.01 || Math.abs(orientationBeta) > 0.01 || Math.abs(orientationGamma) > 0.01)) {
-          vrAlphaOffset = -orientationAlpha;
-          hasAutoCenteredVR = true;
+        if ((!hasAutoCenteredVR || pendingAutoCenterVR) && hasReceivedOrientationSample) {
+          calibrateVRFromCurrentOrientation(false);
+          updateVRInSessionMenuAnchorFromCamera();
         }
-        const alphaRad = THREE.MathUtils.degToRad(orientationAlpha + vrAlphaOffset) + yawAngle;
-        const betaRad = THREE.MathUtils.degToRad(orientationBeta);
-        const gammaRad = THREE.MathUtils.degToRad(orientationGamma);
-        const orientRad = THREE.MathUtils.degToRad(getScreenOrientationAngle());
-
-        _euler.set(betaRad, alphaRad, -gammaRad, 'YXZ');
-        camera.quaternion.setFromEuler(_euler);
-        camera.quaternion.multiply(_q1);
-        _q0.setFromAxisAngle(_zee, -orientRad);
-        camera.quaternion.multiply(_q0);
+        computeDeviceQuaternion(orientationAlpha, orientationBeta, orientationGamma, _qDevice);
+        _qYawOffset.setFromAxisAngle(_upAxis, vrYawOffsetRad + yawAngle);
+        _qPitchOffset.setFromAxisAngle(_xAxis, vrPitchOffsetRad);
+        camera.quaternion.copy(_qPitchOffset).multiply(_qYawOffset).multiply(_qDevice);
       } else {
         camera.rotation.set(pitchAngle, yawAngle, 0, 'YXZ');
       }
@@ -3605,6 +3895,12 @@
 
       // Camera Rotation & Gyroscope Tracking
       updateCameraRotation();
+      if (cameraRig) cameraRig.updateMatrixWorld(true);
+      if (camera) camera.updateMatrixWorld(true);
+      if (state.isVRMode && vrInSessionMenuGroup && vrInSessionMenuGroup.visible) {
+        updateVRInSessionMenuPosition();
+        vrInSessionMenuGroup.updateMatrixWorld(true);
+      }
 
       // Gaze Interaction (VR Mode)
       updateGazeInteraction(deltaSec);
@@ -3768,13 +4064,21 @@
       },
       setDeviceOrientation: function(alpha, beta, gamma) {
         if (!state.isVRMode) return;
-        deviceOrientationEnabled = true;
-        orientationAlpha = Number(alpha) || 0;
-        orientationBeta = Number(beta) || 0;
-        orientationGamma = Number(gamma) || 0;
-        if (!hasAutoCenteredVR && (Math.abs(orientationAlpha) > 0.01 || Math.abs(orientationBeta) > 0.01 || Math.abs(orientationGamma) > 0.01)) {
-          vrAlphaOffset = -orientationAlpha;
-          hasAutoCenteredVR = true;
+        const a = Number(alpha);
+        const b = Number(beta);
+        const g = Number(gamma);
+        if (isValidOrientationSample(a, b, g)) {
+          deviceOrientationEnabled = true;
+          hasReceivedOrientationSample = true;
+          orientationAlpha = a;
+          orientationBeta = b;
+          orientationGamma = g;
+          if (!hasAutoCenteredVR || pendingAutoCenterVR) {
+            calibrateVRFromCurrentOrientation(false);
+            updateCameraRotation();
+            updateVRInSessionMenuAnchorFromCamera();
+            return;
+          }
         }
         updateCameraRotation();
       },

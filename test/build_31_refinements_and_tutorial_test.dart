@@ -47,6 +47,38 @@ void main() {
 
       // Verifica bottone di conferma Japandi
       expect(find.text('HO CAPITO, SONO PRONTO'), findsOneWidget);
+
+      // Verifica selettore IT / EN dentro al dialog e switch al volo in EN
+      expect(find.byKey(const Key('btn_tutorial_lang_it')), findsOneWidget);
+      expect(find.byKey(const Key('btn_tutorial_lang_en')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('btn_tutorial_lang_en')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('VR Headset Safety Tutorial'), findsOneWidget);
+      expect(find.textContaining('1. Seated Posture'), findsOneWidget);
+      expect(find.text("GOT IT, I'M READY"), findsOneWidget);
+
+      // Torna su IT
+      await tester.tap(find.byKey(const Key('btn_tutorial_lang_it')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Tutorial Sicurezza Visore'), findsOneWidget);
+    });
+
+    test('VrHeadsetTutorialDialog exposes separate IT/EN video IDs and English caption query params', () {
+      expect(VrHeadsetTutorialDialog.italianVideoId, 'xFZ1qjz0elw');
+      expect(VrHeadsetTutorialDialog.englishVideoId, 'xFZ1qjz0elw');
+
+      final enUrl = VrHeadsetTutorialDialog.buildEmbedUrl(
+        videoId: VrHeadsetTutorialDialog.englishVideoId,
+        isItalian: false,
+      );
+      expect(enUrl.contains('hl=en&cc_lang_pref=en&cc_load_policy=1'), isTrue);
+
+      final itUrl = VrHeadsetTutorialDialog.buildEmbedUrl(
+        videoId: VrHeadsetTutorialDialog.italianVideoId,
+        isItalian: true,
+      );
+      expect(itUrl.contains('hl=it&cc_lang_pref=it'), isTrue);
     });
 
     testWidgets('ExplanationScreen displays tutorial action in AppBar and tutorial banner', (tester) async {
